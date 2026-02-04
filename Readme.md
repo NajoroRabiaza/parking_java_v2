@@ -23,6 +23,24 @@ Chaque nouvelle tâche (UI, Base de données, Authentification) doit être déve
    git pull origin develop
    git checkout -b feat/ma-tache
    ```
+### 🚀 Comment travailler ensemble ?
+
+Chaque fois que tu veux ajouter une fonctionnalité (ex: créer l'interface de login) :
+
+1. **Prépare ton dossier** : Va sur `develop` et récupère les nouveautés.
+   `git checkout develop` puis `git pull`
+   
+2. **Crée ton espace de travail** : 
+   `git checkout -b feat/nom-de-ta-tache`
+   
+3. **Travaille et sauvegarde** : Fais ton code, puis :
+   `git add .`
+   `git commit -m "Explication de ce que j'ai fait"`
+   
+4. **Envoie sur GitHub** : 
+   `git push -u origin feat/nom-de-ta-tache`
+   
+5. **Demande d'avis** : Va sur GitHub.com et clique sur "New Pull Request" pour fusionner ton travail dans `develop`.
 
 # Options d'UI Recommandées
 
