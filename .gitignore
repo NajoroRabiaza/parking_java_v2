@@ -1,0 +1,15 @@
+# Mac system files
+.DS_Store
+
+# IDE files
+.idea/
+.vscode/
+*.iml
+.project
+.classpath
+.settings/
+
+# Build files
+target/
+bin/
+*.class
