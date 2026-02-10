@@ -17,12 +17,17 @@ Chaque nouvelle tâche (UI, Base de données, Authentification) doit être déve
 - Exemple : `feat/structure-initiale` ou `feat/ecran-login`
 
 ### 3. Workflow
-1. **Création** : Toujours créer une branche à partir de `develop`.
+1. **Récuperation** : Dans la branche `develop` :
    ```bash
    git checkout develop
    git pull origin develop
-   git checkout -b feat/ma-tache
    ```
+
+2. **Création** : Toujours à partir de develop :
+```bash
+   git checkout develop
+   git checkout -b feat/ma-tache
+```
 ### 🚀 Comment travailler ensemble ?
 
 Chaque fois que tu veux ajouter une fonctionnalité (ex: créer l'interface de login) :
