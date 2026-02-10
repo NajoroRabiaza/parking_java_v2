@@ -127,8 +127,8 @@ public class LoginView {
             new Thread(() -> {
                 try {
                     Thread.sleep(1000);
-                    // TODO: Ouvrir le Dashboard ici
-                    // Platform.runLater(() -> new DashboardView(stage));
+                    // Ouvrir le Dashboard
+                    javafx.application.Platform.runLater(() -> new DashboardView(stage, username));
                 } catch (InterruptedException e) {
                     e.printStackTrace();
                 }
