@@ -1,7 +1,7 @@
 package org.example.dao;
 
-import com.parking.database.DatabaseConnection;
-import com.parking.models.User;
+import org.example.database.DatabaseConnection;
+import org.example.models.User;
 import java.sql.*;
 
 public class UserDAO {

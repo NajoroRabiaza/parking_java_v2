@@ -97,7 +97,7 @@ public class LoginView {
      * Valide les champs et authentifie l'utilisateur
      */
     private void handleLogin() {
-        // Récupérer les valeurs des champs
+        // Recuperer les valeurs des champs
         String username = usernameField.getText().trim();
         String password = passwordField.getText().trim();
 

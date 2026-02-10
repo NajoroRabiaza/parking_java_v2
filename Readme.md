@@ -79,3 +79,20 @@ Pour garantir un code propre (critère d'examen), nous devons suivre ces règles
    - Le design est dans un fichier `.css` séparé (ne pas mettre de style "inline" dans Scene Builder).
 3. **Responsivité** : Utiliser les conteneurs JavaFX (`BorderPane`, `GridPane`, `HBox/VBox`) pour que l'interface de gestion du parking s'adapte à la taille de la fenêtre.
 4. **Validation Visuelle** : Les champs de saisie (CRUD) doivent changer de couleur ou afficher un message en cas d'erreur (ex: bordure rouge si une plaque d'immatriculation est mal formatée).
+
+## Comment tester les endpoints ?
+- **Compiler**
+```bash
+mvn clean compile
+```
+- **Exécuter le test**
+```bash
+mvn exec:java -Dexec.mainClass="org.example.TestEndPoint"
+```
+
+## Si on veut du java pur simple :
+``` bash
+cd src/main/java
+javac org/example/**/*.java
+java org.example.TestBackend
+```
