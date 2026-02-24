@@ -1,5 +1,6 @@
 package org.example.views;
 
+import org.example.dao.UserDAO;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.Scene;
@@ -127,8 +128,7 @@ public class LoginView {
             new Thread(() -> {
                 try {
                     Thread.sleep(1000);
-                    // TODO: Ouvrir le Dashboard ici
-                    // Platform.runLater(() -> new DashboardView(stage));
+                    javafx.application.Platform.runLater(() -> new DashboardView(stage));
                 } catch (InterruptedException e) {
                     e.printStackTrace();
                 }
@@ -148,9 +148,9 @@ public class LoginView {
      * @return true si authentification réussie, false sinon
      */
     private boolean authenticateUser(String username, String password) {
-        // Identifiants de test (temporaire)
-        // TON BINÔME remplacera cette logique par une requête SQL
-        return username.equals("admin") && password.equals("admin");
+        // on utilise le vrai UserDAO maintenant pour checker dans la bdd
+        UserDAO userDAO = new UserDAO();
+        return userDAO.authenticate(username, password);
     }
 
     /**
