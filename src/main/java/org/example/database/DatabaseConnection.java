@@ -10,17 +10,17 @@ public class DatabaseConnection {
     }
 
     public static Connection getInstance() {
-        if (instance == null) {
-            try {
+        try {
+            // si la connexion existe pas ou elle est fermée on en recrée une
+            if (instance == null || instance.isClosed()) {
                 String url = "jdbc:sqlite:parking.db";
                 instance = DriverManager.getConnection(url);
                 System.out.println("✓ Connexion à SQLite établie !");
-                
+
                 createTables(instance);
-                
-            } catch (SQLException e) {
-                System.out.println("❌ Erreur connexion : " + e.getMessage());
             }
+        } catch (SQLException e) {
+            System.out.println("❌ Erreur connexion : " + e.getMessage());
         }
         return instance;
     }
@@ -33,7 +33,7 @@ public class DatabaseConnection {
                 + "password TEXT NOT NULL,"
                 + "role TEXT NOT NULL"
                 + ");";
-        
+
         // Table parking_spots
         String sqlSpots = "CREATE TABLE IF NOT EXISTS parking_spots ("
                 + "id INTEGER PRIMARY KEY AUTOINCREMENT,"
@@ -42,7 +42,7 @@ public class DatabaseConnection {
                 + "is_occupied INTEGER DEFAULT 0,"
                 + "current_vehicle_id INTEGER DEFAULT 0"
                 + ");";
-        
+
         // Table vehicles
         String sqlVehicles = "CREATE TABLE IF NOT EXISTS vehicles ("
                 + "id INTEGER PRIMARY KEY AUTOINCREMENT,"
@@ -54,14 +54,14 @@ public class DatabaseConnection {
                 + "parking_spot_id INTEGER DEFAULT 0,"
                 + "FOREIGN KEY(parking_spot_id) REFERENCES parking_spots(id)"
                 + ");";
-        
+
         Statement stmt = conn.createStatement();
         stmt.execute(sqlUsers);
         stmt.execute(sqlSpots);
         stmt.execute(sqlVehicles);
-        
+
         System.out.println("✓ Tables créées avec succès !");
-        
+
         insertDefaultAdmin(conn);
         insertDefaultParkingSpots(conn);
     }
@@ -70,7 +70,7 @@ public class DatabaseConnection {
         String checkSql = "SELECT COUNT(*) FROM users WHERE username = 'admin'";
         Statement stmt = conn.createStatement();
         ResultSet rs = stmt.executeQuery(checkSql);
-        
+
         if (rs.next() && rs.getInt(1) == 0) {
             String insertSql = "INSERT INTO users(username, password, role) VALUES('admin', 'admin', 'admin')";
             stmt.execute(insertSql);
@@ -84,20 +84,20 @@ public class DatabaseConnection {
         String checkSql = "SELECT COUNT(*) FROM parking_spots";
         Statement stmt = conn.createStatement();
         ResultSet rs = stmt.executeQuery(checkSql);
-        
+
         if (rs.next() && rs.getInt(1) == 0) {
             String insertSql = "INSERT INTO parking_spots(spot_number, spot_type, is_occupied, current_vehicle_id) VALUES(?, ?, 0, 0)";
             PreparedStatement pstmt = conn.prepareStatement(insertSql);
-            
+
             // Créer 20 places de parking
             for (int i = 1; i <= 20; i++) {
                 String spotNumber = "P" + String.format("%02d", i);
                 String type;
-                
+
                 if (i <= 2) type = "Handicapé";
                 else if (i <= 5) type = "Électrique";
                 else type = "Normal";
-                
+
                 pstmt.setString(1, spotNumber);
                 pstmt.setString(2, type);
                 pstmt.executeUpdate();
@@ -105,7 +105,7 @@ public class DatabaseConnection {
             System.out.println("✓ 20 places de parking créées");
         }
     }
-    
+
     
     //Fermer proprement la connexion
     public static void closeConnection() {
