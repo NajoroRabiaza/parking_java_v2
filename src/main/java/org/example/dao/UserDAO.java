@@ -23,6 +23,33 @@ public class UserDAO {
         }
     }
 
+    // chercher un utilisateur par son nom
+    public User getUserByUsername(String username) {
+        String sql = "SELECT * FROM users WHERE username = ?";
+
+        try (Connection conn = DatabaseConnection.getInstance();
+             PreparedStatement pstmt = conn.prepareStatement(sql)) {
+
+            pstmt.setString(1, username);
+            ResultSet rs = pstmt.executeQuery();
+
+            if (rs.next()) {
+                User user = new User();
+                user.setId(rs.getInt("id"));
+                user.setUsername(rs.getString("username"));
+                user.setPassword(rs.getString("password"));
+                user.setRole(rs.getString("role"));
+                return user;
+            }
+
+        } catch (SQLException e) {
+            System.out.println("Erreur getUserByUsername : " + e.getMessage());
+        }
+
+        // si on trouve pas l'utilisateur on retourne null
+        return null;
+    }
+
     public boolean authenticate(String username, String password) {
         String sql = "SELECT * FROM users WHERE username = ? AND password = ?";
         
