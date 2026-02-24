@@ -7,7 +7,7 @@ import java.util.List;
 
 //Classe de test pour tester le backend (sans UI)
 
-public class TestBackend {
+public class TestEndPoint {
 
     public static void main(String[] args) {
         System.out.println("========================================");
