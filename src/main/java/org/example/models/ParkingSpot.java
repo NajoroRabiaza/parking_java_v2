@@ -1,39 +1,43 @@
 package org.example.models;
 
-public class ParkingSpot {
-    private int id;
-    private String spotNumber;        // Ex: A1, B2, C3
-    private String spotType;          // Type: normal, handicapé, électrique
-    private boolean isOccupied;       // Occupé ou libre
-    private int currentVehicleId;     // ID du véhicule actuellement garé (0 si vide)
+import lombok.Data;
+import lombok.NoArgsConstructor;
+import lombok.AllArgsConstructor;
+import lombok.EqualsAndHashCode;
+import org.example.enums.SpotType;
 
-    public ParkingSpot() {}
+@Data
+@NoArgsConstructor
+@AllArgsConstructor
+@EqualsAndHashCode(callSuper = false)
+public class ParkingSpot extends BaseEntity {
 
-    public ParkingSpot(String spotNumber, String spotType) {
+    private String spotNumber;
+    private SpotType spotType;   // enum au lieu de String
+    private boolean isOccupied;
+    private int currentVehicleId;
+
+    public ParkingSpot(String spotNumber, SpotType spotType) {
         this.spotNumber = spotNumber;
         this.spotType = spotType;
         this.isOccupied = false;
     }
 
-    // Getters et Setters
-    public int getId() { return id; }
-    public void setId(int id) { this.id = id; }
+    // constructeur pratique quand on lit depuis la bdd avec un String
+    public ParkingSpot(String spotNumber, String spotType) {
+        this.spotNumber = spotNumber;
+        this.spotType = SpotType.valueOf(spotType.toUpperCase());
+        this.isOccupied = false;
+    }
 
-    public String getSpotNumber() { return spotNumber; }
-    public void setSpotNumber(String spotNumber) { this.spotNumber = spotNumber; }
-
-    public String getSpotType() { return spotType; }
-    public void setSpotType(String spotType) { this.spotType = spotType; }
-
-    public boolean isOccupied() { return isOccupied; }
-    public void setOccupied(boolean occupied) { isOccupied = occupied; }
-
-    public int getCurrentVehicleId() { return currentVehicleId; }
-    public void setCurrentVehicleId(int currentVehicleId) { this.currentVehicleId = currentVehicleId; }
+    @Override
+    public String getDescription() {
+        String status = isOccupied ? "OCCUPÉ" : "LIBRE";
+        return "Place [" + spotNumber + "] - " + spotType + " - " + status;
+    }
 
     @Override
     public String toString() {
-        String status = isOccupied ? "OCCUPÉ" : "LIBRE";
-        return "Place [" + spotNumber + "] - " + spotType + " - " + status;
+        return getDescription();
     }
 }

@@ -16,7 +16,6 @@ public class DatabaseConnection {
                 String url = "jdbc:sqlite:parking.db";
                 instance = DriverManager.getConnection(url);
                 System.out.println("✓ Connexion à SQLite établie !");
-
                 createTables(instance);
             }
         } catch (SQLException e) {
@@ -92,11 +91,11 @@ public class DatabaseConnection {
             // Créer 20 places de parking
             for (int i = 1; i <= 20; i++) {
                 String spotNumber = "P" + String.format("%02d", i);
+                // maintenant on utilise les valeurs de l'enum SpotType
                 String type;
-
-                if (i <= 2) type = "Handicapé";
-                else if (i <= 5) type = "Électrique";
-                else type = "Normal";
+                if (i <= 2) type = "HANDICAPE";
+                else if (i <= 5) type = "ELECTRIQUE";
+                else type = "NORMAL";
 
                 pstmt.setString(1, spotNumber);
                 pstmt.setString(2, type);

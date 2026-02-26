@@ -1,33 +1,35 @@
 package org.example.models;
 
-public class User {
-    private int id;
+import lombok.Data;
+import lombok.NoArgsConstructor;
+import lombok.AllArgsConstructor;
+import lombok.EqualsAndHashCode;
+import org.example.enums.UserRole;
+
+// @Data genere automatiquement tous les getters, setters, toString, equals
+// @NoArgsConstructor genere le constructeur vide
+// @AllArgsConstructor genere le constructeur avec tous les parametres
+@Data
+@NoArgsConstructor
+@AllArgsConstructor
+@EqualsAndHashCode(callSuper = false)
+public class User extends BaseEntity {
+
     private String username;
     private String password;
-    private String role;
+    private UserRole role;  // on utilise l'enum au lieu de String maintenant
 
-    public User() {}
-
+    // constructeur pratique sans l'id
     public User(String username, String password, String role) {
         this.username = username;
         this.password = password;
-        this.role = role;
+        // on convertit le String en enum
+        this.role = UserRole.valueOf(role.toUpperCase());
     }
 
-    public String getUsername() { return username; }
-    public void setUsername(String username) { this.username = username; }
-
-    public String getPassword() { return password; }
-    public void setPassword(String password) { this.password = password; }
-
-    public String getRole() { return role; }
-    public void setRole(String role) { this.role = role; }
-    
-    public int getId() { return id; }
-    public void setId(int id) { this.id = id; }
-
+    // methode heritee de BaseEntity - obligatoire
     @Override
-    public String toString() {
-        return "User [id=" + id + ", username=" + username + ", role=" + role + "]";
+    public String getDescription() {
+        return "Utilisateur: " + username + " | Role: " + role;
     }
 }

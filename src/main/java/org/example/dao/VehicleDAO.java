@@ -1,243 +1,217 @@
 package org.example.dao;
 
-import org.example.database.DatabaseConnection;
-import org.example.models.Vehicle;
+import org.example.models.*;
+import org.example.enums.VehicleType;
 import java.sql.*;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
 
-public class VehicleDAO {
-    
+public class VehicleDAO extends BaseDAO<Vehicle> {
+
     private static final DateTimeFormatter formatter = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
 
-    
-    //Ajouter un nouveau véhicule
-    public boolean addVehicle(Vehicle vehicle) {
+    @Override
+    public boolean add(Vehicle vehicle) {
         String sql = "INSERT INTO vehicles(plate_number, owner_name, vehicle_type, entry_time, parking_spot_id) VALUES(?,?,?,?,?)";
 
-        try (Connection conn = DatabaseConnection.getInstance();
+        try (Connection conn = getConnection();
              PreparedStatement pstmt = conn.prepareStatement(sql)) {
-            
+
             pstmt.setString(1, vehicle.getPlateNumber());
             pstmt.setString(2, vehicle.getOwnerName());
-            pstmt.setString(3, vehicle.getVehicleType());
+            pstmt.setString(3, vehicle.getVehicleType().name());
             pstmt.setString(4, vehicle.getEntryTime().format(formatter));
             pstmt.setInt(5, vehicle.getParkingSpotId());
-            
+
             pstmt.executeUpdate();
-            System.out.println("✓ Véhicule ajouté : " + vehicle.getPlateNumber());
+            logSuccess("Véhicule ajouté : " + vehicle.getPlateNumber());
             return true;
-            
+
         } catch (SQLException e) {
-            System.out.println("❌ Erreur ajout véhicule : " + e.getMessage());
+            logError("ajout véhicule", e.getMessage());
             return false;
         }
     }
 
-    
-    // Recuperer tous les véhicules 
-    public List<Vehicle> getAllVehicles() {
-        List<Vehicle> vehicles = new ArrayList<>();
-        String sql = "SELECT * FROM vehicles";
-
-        try (Connection conn = DatabaseConnection.getInstance();
-             Statement stmt = conn.createStatement();
-             ResultSet rs = stmt.executeQuery(sql)) {
-            
-            while (rs.next()) {
-                Vehicle v = new Vehicle();
-                v.setId(rs.getInt("id"));
-                v.setPlateNumber(rs.getString("plate_number"));
-                v.setOwnerName(rs.getString("owner_name"));
-                v.setVehicleType(rs.getString("vehicle_type"));
-                v.setEntryTime(LocalDateTime.parse(rs.getString("entry_time"), formatter));
-                
-                String exitTimeStr = rs.getString("exit_time");
-                if (exitTimeStr != null) {
-                    v.setExitTime(LocalDateTime.parse(exitTimeStr, formatter));
-                }
-                
-                v.setParkingSpotId(rs.getInt("parking_spot_id"));
-                vehicles.add(v);
-            }
-            
-        } catch (SQLException e) {
-            System.out.println("❌ Erreur lecture véhicules : " + e.getMessage());
-        }
-        
-        return vehicles;
-    }
-
-    
-    //Recuperer un véhicule par ID
-    public Vehicle getVehicleById(int id) {
+    @Override
+    public Vehicle getById(int id) {
         String sql = "SELECT * FROM vehicles WHERE id = ?";
 
-        try (Connection conn = DatabaseConnection.getInstance();
+        try (Connection conn = getConnection();
              PreparedStatement pstmt = conn.prepareStatement(sql)) {
-            
+
             pstmt.setInt(1, id);
             ResultSet rs = pstmt.executeQuery();
-            
+
             if (rs.next()) {
-                Vehicle v = new Vehicle();
-                v.setId(rs.getInt("id"));
-                v.setPlateNumber(rs.getString("plate_number"));
-                v.setOwnerName(rs.getString("owner_name"));
-                v.setVehicleType(rs.getString("vehicle_type"));
-                v.setEntryTime(LocalDateTime.parse(rs.getString("entry_time"), formatter));
-                
-                String exitTimeStr = rs.getString("exit_time");
-                if (exitTimeStr != null) {
-                    v.setExitTime(LocalDateTime.parse(exitTimeStr, formatter));
-                }
-                
-                v.setParkingSpotId(rs.getInt("parking_spot_id"));
-                return v;
+                return mapResultSetToVehicle(rs);
             }
-            
+
         } catch (SQLException e) {
-            System.out.println("❌ Erreur lecture véhicule : " + e.getMessage());
+            logError("lecture véhicule", e.getMessage());
         }
-        
         return null;
     }
 
-    
-    //Rechercher des véhicule par plaque
-    public List<Vehicle> searchByPlate(String platePartial) {
+    @Override
+    public List<Vehicle> getAll() {
         List<Vehicle> vehicles = new ArrayList<>();
-        String sql = "SELECT * FROM vehicles WHERE plate_number LIKE ?";
+        String sql = "SELECT * FROM vehicles";
 
-        try (Connection conn = DatabaseConnection.getInstance();
-             PreparedStatement pstmt = conn.prepareStatement(sql)) {
-            
-            pstmt.setString(1, "%" + platePartial + "%");
-            ResultSet rs = pstmt.executeQuery();
-            
+        try (Connection conn = getConnection();
+             Statement stmt = conn.createStatement();
+             ResultSet rs = stmt.executeQuery(sql)) {
+
             while (rs.next()) {
-                Vehicle v = new Vehicle();
-                v.setId(rs.getInt("id"));
-                v.setPlateNumber(rs.getString("plate_number"));
-                v.setOwnerName(rs.getString("owner_name"));
-                v.setVehicleType(rs.getString("vehicle_type"));
-                v.setEntryTime(LocalDateTime.parse(rs.getString("entry_time"), formatter));
-                
-                String exitTimeStr = rs.getString("exit_time");
-                if (exitTimeStr != null) {
-                    v.setExitTime(LocalDateTime.parse(exitTimeStr, formatter));
-                }
-                
-                v.setParkingSpotId(rs.getInt("parking_spot_id"));
-                vehicles.add(v);
+                vehicles.add(mapResultSetToVehicle(rs));
             }
-            
+
         } catch (SQLException e) {
-            System.out.println("❌ Erreur recherche : " + e.getMessage());
+            logError("lecture véhicules", e.getMessage());
         }
-        
         return vehicles;
     }
 
-    //Recuperer tous les véhicules actuelement garée (pas de exit_time)
-    public List<Vehicle> getCurrentlyParkedVehicles() {
+    @Override
+    public boolean update(Vehicle vehicle) {
+        String sql = "UPDATE vehicles SET plate_number = ?, owner_name = ?, vehicle_type = ?, parking_spot_id = ? WHERE id = ?";
+
+        try (Connection conn = getConnection();
+             PreparedStatement pstmt = conn.prepareStatement(sql)) {
+
+            pstmt.setString(1, vehicle.getPlateNumber());
+            pstmt.setString(2, vehicle.getOwnerName());
+            pstmt.setString(3, vehicle.getVehicleType().name());
+            pstmt.setInt(4, vehicle.getParkingSpotId());
+            pstmt.setInt(5, vehicle.getId());
+
+            int affected = pstmt.executeUpdate();
+            if (affected > 0) {
+                logSuccess("Véhicule modifié : " + vehicle.getPlateNumber());
+                return true;
+            }
+
+        } catch (SQLException e) {
+            logError("modification véhicule", e.getMessage());
+        }
+        return false;
+    }
+
+    @Override
+    public boolean delete(int id) {
+        String sql = "DELETE FROM vehicles WHERE id = ?";
+
+        try (Connection conn = getConnection();
+             PreparedStatement pstmt = conn.prepareStatement(sql)) {
+
+            pstmt.setInt(1, id);
+            int affected = pstmt.executeUpdate();
+            if (affected > 0) {
+                logSuccess("Véhicule supprimé ID " + id);
+                return true;
+            }
+
+        } catch (SQLException e) {
+            logError("suppression véhicule", e.getMessage());
+        }
+        return false;
+    }
+
+    // recuperer les vehicules encore gares (pas de exit_time)
+    public List<Vehicle> getCurrentlyParked() {
         List<Vehicle> vehicles = new ArrayList<>();
         String sql = "SELECT * FROM vehicles WHERE exit_time IS NULL";
 
-        try (Connection conn = DatabaseConnection.getInstance();
+        try (Connection conn = getConnection();
              Statement stmt = conn.createStatement();
              ResultSet rs = stmt.executeQuery(sql)) {
-            
+
             while (rs.next()) {
-                Vehicle v = new Vehicle();
-                v.setId(rs.getInt("id"));
-                v.setPlateNumber(rs.getString("plate_number"));
-                v.setOwnerName(rs.getString("owner_name"));
-                v.setVehicleType(rs.getString("vehicle_type"));
-                v.setEntryTime(LocalDateTime.parse(rs.getString("entry_time"), formatter));
-                v.setParkingSpotId(rs.getInt("parking_spot_id"));
-                vehicles.add(v);
+                vehicles.add(mapResultSetToVehicle(rs));
             }
-            
+
         } catch (SQLException e) {
-            System.out.println("❌ Erreur lecture véhicules garés : " + e.getMessage());
+            logError("lecture véhicules garés", e.getMessage());
         }
-        
         return vehicles;
     }
 
-    // UPDATE - Marquer la sortie d'un véhicule
-    public boolean markVehicleExit(int vehicleId) {
+    // recherche par plaque
+    public List<Vehicle> searchByPlate(String plate) {
+        List<Vehicle> vehicles = new ArrayList<>();
+        String sql = "SELECT * FROM vehicles WHERE plate_number LIKE ?";
+
+        try (Connection conn = getConnection();
+             PreparedStatement pstmt = conn.prepareStatement(sql)) {
+
+            pstmt.setString(1, "%" + plate + "%");
+            ResultSet rs = pstmt.executeQuery();
+
+            while (rs.next()) {
+                vehicles.add(mapResultSetToVehicle(rs));
+            }
+
+        } catch (SQLException e) {
+            logError("recherche véhicule", e.getMessage());
+        }
+        return vehicles;
+    }
+
+    // marquer la sortie d'un vehicule
+    public boolean markExit(int vehicleId) {
         String sql = "UPDATE vehicles SET exit_time = ? WHERE id = ?";
 
-        try (Connection conn = DatabaseConnection.getInstance();
+        try (Connection conn = getConnection();
              PreparedStatement pstmt = conn.prepareStatement(sql)) {
-            
+
             pstmt.setString(1, LocalDateTime.now().format(formatter));
             pstmt.setInt(2, vehicleId);
-            
+
             int affected = pstmt.executeUpdate();
             if (affected > 0) {
-                System.out.println("✓ Sortie enregistrée pour véhicule ID " + vehicleId);
+                logSuccess("Sortie enregistrée pour véhicule ID " + vehicleId);
                 return true;
             }
-            
+
         } catch (SQLException e) {
-            System.out.println("❌ Erreur sortie véhicule : " + e.getMessage());
+            logError("sortie véhicule", e.getMessage());
         }
-        
         return false;
     }
 
-    
-    //UPDATE - Modifier un véhicule
-    public boolean updateVehicle(Vehicle vehicle) {
-        String sql = "UPDATE vehicles SET plate_number = ?, owner_name = ?, vehicle_type = ?, parking_spot_id = ? WHERE id = ?";
+    // convertir ResultSet en objet Vehicle
+    // on utilise le polymorphisme ici - on cree la bonne sous-classe selon le type
+    private Vehicle mapResultSetToVehicle(ResultSet rs) throws SQLException {
+        String typeStr = rs.getString("vehicle_type");
+        VehicleType type = VehicleType.valueOf(typeStr.toUpperCase());
 
-        try (Connection conn = DatabaseConnection.getInstance();
-             PreparedStatement pstmt = conn.prepareStatement(sql)) {
-            
-            pstmt.setString(1, vehicle.getPlateNumber());
-            pstmt.setString(2, vehicle.getOwnerName());
-            pstmt.setString(3, vehicle.getVehicleType());
-            pstmt.setInt(4, vehicle.getParkingSpotId());
-            pstmt.setInt(5, vehicle.getId());
-            
-            int affected = pstmt.executeUpdate();
-            if (affected > 0) {
-                System.out.println("✓ Véhicule modifié : " + vehicle.getPlateNumber());
-                return true;
-            }
-            
-        } catch (SQLException e) {
-            System.out.println("❌ Erreur modification véhicule : " + e.getMessage());
+        // polymorphisme - on cree la bonne classe selon le type
+        Vehicle v;
+        switch (type) {
+            case MOTO:
+                v = new Moto();
+                break;
+            case CAMION:
+                v = new Camion();
+                break;
+            default:
+                v = new Car();
+                break;
         }
-        
-        return false;
-    }
 
-    
-    //Supprimer un véhicule
-    public boolean deleteVehicle(int id) {
-        String sql = "DELETE FROM vehicles WHERE id = ?";
+        v.setId(rs.getInt("id"));
+        v.setPlateNumber(rs.getString("plate_number"));
+        v.setOwnerName(rs.getString("owner_name"));
+        v.setEntryTime(LocalDateTime.parse(rs.getString("entry_time"), formatter));
 
-        try (Connection conn = DatabaseConnection.getInstance();
-             PreparedStatement pstmt = conn.prepareStatement(sql)) {
-            
-            pstmt.setInt(1, id);
-            int affected = pstmt.executeUpdate();
-            
-            if (affected > 0) {
-                System.out.println("✓ Véhicule supprimé ID " + id);
-                return true;
-            }
-            
-        } catch (SQLException e) {
-            System.out.println("❌ Erreur suppression véhicule : " + e.getMessage());
+        String exitTimeStr = rs.getString("exit_time");
+        if (exitTimeStr != null) {
+            v.setExitTime(LocalDateTime.parse(exitTimeStr, formatter));
         }
-        
-        return false;
+
+        v.setParkingSpotId(rs.getInt("parking_spot_id"));
+        return v;
     }
 }

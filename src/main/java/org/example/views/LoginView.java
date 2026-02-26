@@ -1,6 +1,8 @@
 package org.example.views;
 
 import org.example.dao.UserDAO;
+import org.example.models.User;
+import javafx.application.Platform;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.Scene;
@@ -119,16 +121,20 @@ public class LoginView {
             return;
         }
 
-        // TODO: Ici, ton binôme ajoutera la vérification dans la base de données
-        // Pour l'instant, on utilise des identifiants de test
-        if (authenticateUser(username, password)) {
-            showSuccessMessage("Connexion réussie ! Bienvenue " + username);
+        // authenticate retourne un User ou null maintenant
+        UserDAO userDAO = new UserDAO();
+        User connectedUser = userDAO.authenticate(username, password);
+
+        if (connectedUser != null) {
+            showSuccessMessage("Connexion réussie ! Bienvenue " + connectedUser.getUsername());
+            System.out.println("Rôle de l'utilisateur connecté : " + connectedUser.getRole());
 
             // Attendre 1 seconde puis ouvrir le Dashboard
             new Thread(() -> {
                 try {
                     Thread.sleep(1000);
-                    javafx.application.Platform.runLater(() -> new DashboardView(stage));
+                    // TODO: DashboardView(stage) quand le dashboard sera fait
+                    // Platform.runLater(() -> new DashboardView(stage));
                 } catch (InterruptedException e) {
                     e.printStackTrace();
                 }
@@ -139,24 +145,6 @@ public class LoginView {
         }
     }
 
-    /**
-     * Authentifie l'utilisateur (VERSION TEST)
-     * TODO: Ton binôme remplacera cette méthode par une vraie vérification en BDD
-     *
-     * @param username Nom d'utilisateur
-     * @param password Mot de passe
-     * @return true si authentification réussie, false sinon
-     */
-    private boolean authenticateUser(String username, String password) {
-        // on utilise le vrai UserDAO maintenant pour checker dans la bdd
-        UserDAO userDAO = new UserDAO();
-        return userDAO.authenticate(username, password);
-    }
-
-    /**
-     * Affiche un message d'erreur en rouge
-     * @param message Le message à afficher
-     */
     private void showErrorMessage(String message) {
         messageLabel.setText(message);
         messageLabel.setTextFill(Color.RED);
