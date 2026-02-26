@@ -9,45 +9,49 @@
     <version>1.0-SNAPSHOT</version>
 
     <properties>
-        <maven.compiler.source>8</maven.compiler.source>
-        <maven.compiler.target>8</maven.compiler.target>
+        <!-- Propriétés communes -->
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+        <!-- Versions des dépendances (récentes et compatibles Java 8) -->
+        <sqlite.version>3.46.0.0</sqlite.version>
+        <lombok.version>1.18.34</lombok.version>
     </properties>
 
+    <!-- Dépendances communes -->
     <dependencies>
-        <!-- SQLite -->
         <dependency>
             <groupId>org.xerial</groupId>
             <artifactId>sqlite-jdbc</artifactId>
-            <version>3.45.1.0</version>
+            <version>${sqlite.version}</version>
         </dependency>
-
-        <!-- Lombok - pour eviter d'ecrire les getters/setters a la main -->
         <dependency>
             <groupId>org.projectlombok</groupId>
             <artifactId>lombok</artifactId>
-            <version>1.18.30</version>
+            <version>${lombok.version}</version>
             <scope>provided</scope>
         </dependency>
-
-        <!-- JavaFX est inclus dans Java 8 -->
     </dependencies>
 
     <build>
+        <pluginManagement>
+            <plugins>
+                <plugin>
+                    <groupId>org.apache.maven.plugins</groupId>
+                    <artifactId>maven-compiler-plugin</artifactId>
+                    <version>3.11.0</version>
+                </plugin>
+            </plugins>
+        </pluginManagement>
         <plugins>
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-compiler-plugin</artifactId>
-                <version>3.11.0</version>
                 <configuration>
-                    <source>8</source>
-                    <target>8</target>
-                    <!-- important pour que lombok marche bien avec javac -->
+                    <!-- Les valeurs source/target sont définies par profil -->
                     <annotationProcessorPaths>
                         <path>
                             <groupId>org.projectlombok</groupId>
                             <artifactId>lombok</artifactId>
-                            <version>1.18.30</version>
+                            <version>${lombok.version}</version>
                         </path>
                     </annotationProcessorPaths>
                 </configuration>
@@ -59,4 +63,27 @@
             </plugin>
         </plugins>
     </build>
+
+    <profiles>
+        <!-- Profil par défaut : Java 8 -->
+        <profile>
+            <id>java8</id>
+            <activation>
+                <activeByDefault>true</activeByDefault>
+            </activation>
+            <properties>
+                <maven.compiler.source>8</maven.compiler.source>
+                <maven.compiler.target>8</maven.compiler.target>
+            </properties>
+        </profile>
+
+        <!-- Profil pour Java 17 -->
+        <profile>
+            <id>java17</id>
+            <properties>
+                <maven.compiler.source>17</maven.compiler.source>
+                <maven.compiler.target>17</maven.compiler.target>
+            </properties>
+        </profile>
+    </profiles>
 </project>
