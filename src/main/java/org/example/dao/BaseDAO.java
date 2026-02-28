@@ -19,6 +19,6 @@ public abstract class BaseDAO<T> implements IDao<T> {
     }
 
     protected void logSuccess(String message) {
-        System.out.println("✓ " + message);
+        System.out.println("  " + message);
     }
 }

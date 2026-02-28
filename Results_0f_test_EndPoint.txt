@@ -5,24 +5,24 @@
 SLF4J: Failed to load class "org.slf4j.impl.StaticLoggerBinder".
 SLF4J: Defaulting to no-operation (NOP) logger implementation
 SLF4J: See http://www.slf4j.org/codes.html#StaticLoggerBinder for further details.
-✓ Connexion à SQLite établie !
-✓ Tables créées avec succès !
+  Connexion à SQLite établie !
+  Tables créées avec succès !
 
 --- TEST 1: AUTHENTIFICATION ---
-Auth admin/admin: ✓ SUCCÈS
-✓ Connexion à SQLite établie !
-✓ Tables créées avec succès !
-Auth admin/wrong: ✓ SUCCÈS (refusé)
-✓ Connexion à SQLite établie !
-✓ Tables créées avec succès !
+Auth admin/admin:   SUCCÈS
+  Connexion à SQLite établie !
+  Tables créées avec succès !
+Auth admin/wrong:   SUCCÈS (refusé)
+  Connexion à SQLite établie !
+  Tables créées avec succès !
 Utilisateur ajouté avec succès !
-✓ Connexion à SQLite établie !
-✓ Tables créées avec succès !
-Auth rakoto/1234: ✓ SUCCÈS
+  Connexion à SQLite établie !
+  Tables créées avec succès !
+Auth rakoto/1234:   SUCCÈS
 
 --- TEST 2: GESTION DES PLACES ---
-✓ Connexion à SQLite établie !
-✓ Tables créées avec succès !
+  Connexion à SQLite établie !
+  Tables créées avec succès !
 Total places: 20
 
 5 premières places:
@@ -31,62 +31,62 @@ Total places: 20
   Place [P03] - Électrique - LIBRE
   Place [P04] - Électrique - LIBRE
   Place [P05] - Électrique - LIBRE
-✓ Connexion à SQLite établie !
-✓ Tables créées avec succès !
-✓ Connexion à SQLite établie !
-✓ Tables créées avec succès !
+  Connexion à SQLite établie !
+  Tables créées avec succès !
+  Connexion à SQLite établie !
+  Tables créées avec succès !
 
 Places libres: 20/20
 
 --- TEST 3: GESTION DES VÉHICULES ---
-✓ Connexion à SQLite établie !
-✓ Tables créées avec succès !
-✓ Véhicule ajouté : 1234 TAO
-✓ Connexion à SQLite établie !
-✓ Tables créées avec succès !
-✓ Véhicule ajouté : 5678 TAN
-✓ Connexion à SQLite établie !
-✓ Tables créées avec succès !
+  Connexion à SQLite établie !
+  Tables créées avec succès !
+  Véhicule ajouté : 1234 TAO
+  Connexion à SQLite établie !
+  Tables créées avec succès !
+  Véhicule ajouté : 5678 TAN
+  Connexion à SQLite établie !
+  Tables créées avec succès !
 
 Total véhicules: 2
   Vehicle [Plaque=1234 TAO, Propriétaire=Rakoto Jean, Type=Voiture]
   Vehicle [Plaque=5678 TAN, Propriétaire=Rasoa Marie, Type=Moto]
 
 Recherche '1234':
-✓ Connexion à SQLite établie !
-✓ Tables créées avec succès !
+  Connexion à SQLite établie !
+  Tables créées avec succès !
   Trouvé: Vehicle [Plaque=1234 TAO, Propriétaire=Rakoto Jean, Type=Voiture]
 
 --- TEST 4: SCÉNARIO COMPLET ---
-✓ Connexion à SQLite établie !
-✓ Tables créées avec succès !
+  Connexion à SQLite établie !
+  Tables créées avec succès !
 1. Place libre trouvée: P01
-✓ Connexion à SQLite établie !
-✓ Tables créées avec succès !
-✓ Véhicule ajouté : 9999 TAO
-✓ Connexion à SQLite établie !
-✓ Tables créées avec succès !
+  Connexion à SQLite établie !
+  Tables créées avec succès !
+  Véhicule ajouté : 9999 TAO
+  Connexion à SQLite établie !
+  Tables créées avec succès !
 2. Véhicule créé ID: 3
-✓ Connexion à SQLite établie !
-✓ Tables créées avec succès !
-✓ Place occupée ID 1
+  Connexion à SQLite établie !
+  Tables créées avec succès !
+  Place occupée ID 1
 3. Place occupée: P01
-✓ Connexion à SQLite établie !
-✓ Tables créées avec succès !
+  Connexion à SQLite établie !
+  Tables créées avec succès !
 4. Places libres: 19
 
 --- SORTIE DU VÉHICULE ---
-✓ Connexion à SQLite établie !
-✓ Tables créées avec succès !
-✓ Sortie enregistrée pour véhicule ID 3
-✓ Connexion à SQLite établie !
-✓ Tables créées avec succès !
-✓ Place libérée ID 1
+  Connexion à SQLite établie !
+  Tables créées avec succès !
+  Sortie enregistrée pour véhicule ID 3
+  Connexion à SQLite établie !
+  Tables créées avec succès !
+  Place libérée ID 1
 5. Véhicule sorti et place libérée
-✓ Connexion à SQLite établie !
-✓ Tables créées avec succès !
+  Connexion à SQLite établie !
+  Tables créées avec succès !
 6. Places libres après sortie: 20
-✓ Connexion fermée
+  Connexion fermée
 
 ========================================
          TESTS TERMINÉS

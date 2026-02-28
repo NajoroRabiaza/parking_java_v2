@@ -42,18 +42,18 @@ public class TestEndPoint {
         
         // Test avec admin
         User admin = userDAO.authenticate("admin", "admin");
-        System.out.println("Auth admin/admin: " + (admin != null ? "✓ SUCCÈS - Role: " + admin.getRole() : "✗ ÉCHEC"));
+        System.out.println("Auth admin/admin: " + (admin != null ? "  SUCCÈS - Role: " + admin.getRole() : "✗ ÉCHEC"));
         
         // Test avec mauvais mote de passe
         User wrong = userDAO.authenticate("admin", "wrong");
-        System.out.println("Auth admin/wrong: " + (wrong == null ? "✓ SUCCÈS (refusé)" : "✗ ÉCHEC"));
+        System.out.println("Auth admin/wrong: " + (wrong == null ? "  SUCCÈS (refusé)" : "✗ ÉCHEC"));
 
         // on utilise le constructeur avec String qui convertit en enum
         User newUser = new User("rakoto", "1234", "user");
         userDAO.add(newUser);
 
         User rakoto = userDAO.authenticate("rakoto", "1234");
-        System.out.println("Auth rakoto/1234: " + (rakoto != null ? "✓ SUCCÈS" : "✗ ÉCHEC"));
+        System.out.println("Auth rakoto/1234: " + (rakoto != null ? "  SUCCÈS" : "✗ ÉCHEC"));
     }
 
     private static void testParkingSpots() {

@@ -2,11 +2,11 @@ package org.example.dao;
 
 import org.example.models.User;
 import org.example.enums.UserRole;
+import org.example.utils.PasswordUtil;
 import java.sql.*;
 import java.util.ArrayList;
 import java.util.List;
 
-// UserDAO herite de BaseDAO - il a deja getConnection(), logError(), logSuccess()
 public class UserDAO extends BaseDAO<User> {
 
     @Override
@@ -17,7 +17,8 @@ public class UserDAO extends BaseDAO<User> {
              PreparedStatement pstmt = conn.prepareStatement(sql)) {
 
             pstmt.setString(1, user.getUsername());
-            pstmt.setString(2, user.getPassword());
+            // on hash le mot de passe avant de le stocker en bdd
+            pstmt.setString(2, PasswordUtil.hash(user.getPassword()));
             pstmt.setString(3, user.getRole().name().toLowerCase());
             pstmt.executeUpdate();
             logSuccess("Utilisateur ajouté : " + user.getUsername());
@@ -38,10 +39,7 @@ public class UserDAO extends BaseDAO<User> {
 
             pstmt.setInt(1, id);
             ResultSet rs = pstmt.executeQuery();
-
-            if (rs.next()) {
-                return mapResultSetToUser(rs);
-            }
+            if (rs.next()) return mapResultSetToUser(rs);
 
         } catch (SQLException e) {
             logError("lecture utilisateur", e.getMessage());
@@ -58,9 +56,7 @@ public class UserDAO extends BaseDAO<User> {
              Statement stmt = conn.createStatement();
              ResultSet rs = stmt.executeQuery(sql)) {
 
-            while (rs.next()) {
-                users.add(mapResultSetToUser(rs));
-            }
+            while (rs.next()) users.add(mapResultSetToUser(rs));
 
         } catch (SQLException e) {
             logError("lecture utilisateurs", e.getMessage());
@@ -76,7 +72,8 @@ public class UserDAO extends BaseDAO<User> {
              PreparedStatement pstmt = conn.prepareStatement(sql)) {
 
             pstmt.setString(1, user.getUsername());
-            pstmt.setString(2, user.getPassword());
+            // on hash aussi lors de la modification
+            pstmt.setString(2, PasswordUtil.hash(user.getPassword()));
             pstmt.setString(3, user.getRole().name().toLowerCase());
             pstmt.setInt(4, user.getId());
 
@@ -112,8 +109,25 @@ public class UserDAO extends BaseDAO<User> {
         return false;
     }
 
-    // chercher par nom d'utilisateur
     public User getUserByUsername(String username) {
+        String sql = "SELECT * FROM users WHERE username = ?";
+
+        try (Connection conn = getConnection();
+             PreparedStatement pstmt = conn.prepareStatement(sql)) {
+
+            pstmt.setString(1, username);
+            ResultSet rs = pstmt.executeQuery();
+            if (rs.next()) return mapResultSetToUser(rs);
+
+        } catch (SQLException e) {
+            logError("recherche utilisateur", e.getMessage());
+        }
+        return null;
+    }
+
+    // authentification avec hashage
+    // on hash le mot de passe saisi et on compare avec celui en bdd
+    public User authenticate(String username, String password) {
         String sql = "SELECT * FROM users WHERE username = ?";
 
         try (Connection conn = getConnection();
@@ -123,28 +137,12 @@ public class UserDAO extends BaseDAO<User> {
             ResultSet rs = pstmt.executeQuery();
 
             if (rs.next()) {
-                return mapResultSetToUser(rs);
-            }
+                String hashedInDb = rs.getString("password");
 
-        } catch (SQLException e) {
-            logError("recherche utilisateur", e.getMessage());
-        }
-        return null;
-    }
-
-    // authentification - retourne le User si ok, null si mauvais mdp
-    public User authenticate(String username, String password) {
-        String sql = "SELECT * FROM users WHERE username = ? AND password = ?";
-
-        try (Connection conn = getConnection();
-             PreparedStatement pstmt = conn.prepareStatement(sql)) {
-
-            pstmt.setString(1, username);
-            pstmt.setString(2, password);
-            ResultSet rs = pstmt.executeQuery();
-
-            if (rs.next()) {
-                return mapResultSetToUser(rs);
+                // on verifie le mot de passe avec PasswordUtil
+                if (PasswordUtil.verify(password, hashedInDb)) {
+                    return mapResultSetToUser(rs);
+                }
             }
 
         } catch (SQLException e) {
@@ -153,14 +151,11 @@ public class UserDAO extends BaseDAO<User> {
         return null;
     }
 
-    // methode privee pour convertir un ResultSet en objet User
-    // on repete pas ce code partout comme avant
     private User mapResultSetToUser(ResultSet rs) throws SQLException {
         User user = new User();
         user.setId(rs.getInt("id"));
         user.setUsername(rs.getString("username"));
         user.setPassword(rs.getString("password"));
-        // on convertit le string de la bdd en enum
         user.setRole(UserRole.valueOf(rs.getString("role").toUpperCase()));
         return user;
     }
