@@ -19,7 +19,7 @@ public class DatabaseConnection {
                 createTables(instance);
             }
         } catch (SQLException e) {
-            System.out.println("❌ Erreur connexion : " + e.getMessage());
+            System.out.println("Erreur connexion : " + e.getMessage());
         }
         return instance;
     }
@@ -114,7 +114,7 @@ public class DatabaseConnection {
                 instance = null;
                 System.out.println("✓ Connexion fermée");
             } catch (SQLException e) {
-                System.out.println("❌ Erreur fermeture : " + e.getMessage());
+                System.out.println("Erreur fermeture : " + e.getMessage());
             }
         }
     }
