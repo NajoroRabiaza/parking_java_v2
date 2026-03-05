@@ -2,6 +2,7 @@ package org.example.views;
 
 import org.example.dao.UserDAO;
 import org.example.models.User;
+import org.example.utils.SessionManager;
 import javafx.application.Platform;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
@@ -126,7 +127,11 @@ public class LoginView {
         User connectedUser = userDAO.authenticate(username, password);
 
         if (connectedUser != null) {
-            showSuccessMessage("Connexion réussie ! Bienvenue " + connectedUser.getUsername());
+
+            // on sauvegarde l'utilisateur connecte dans le SessionManager
+            SessionManager.getInstance().connecter(connectedUser);
+
+            showSuccessMessage("Connexion réussie ! Bienvenue " + SessionManager.getInstance().getNomConnecte());
             System.out.println("Rôle de l'utilisateur connecté : " + connectedUser.getRole());
 
             // Attendre 1 seconde puis ouvrir le Dashboard
