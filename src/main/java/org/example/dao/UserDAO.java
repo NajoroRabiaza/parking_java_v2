@@ -3,6 +3,7 @@ package org.example.dao;
 import org.example.models.User;
 import org.example.enums.UserRole;
 import org.example.utils.PasswordUtil;
+import org.example.utils.Validator;
 import java.sql.*;
 import java.util.ArrayList;
 import java.util.List;
@@ -11,6 +12,9 @@ public class UserDAO extends BaseDAO<User> {
 
     @Override
     public boolean add(User user) {
+        if (!Validator.validerUtilisateur(user.getUsername(), user.getPassword())) {
+            return false;
+        }
         String sql = "INSERT INTO users(username, password, role) VALUES(?,?,?)";
 
         try (Connection conn = getConnection();

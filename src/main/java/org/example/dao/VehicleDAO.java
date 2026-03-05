@@ -2,6 +2,7 @@ package org.example.dao;
 
 import org.example.models.*;
 import org.example.enums.VehicleType;
+import org.example.utils.Validator;
 import java.sql.*;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
@@ -14,6 +15,9 @@ public class VehicleDAO extends BaseDAO<Vehicle> {
 
     @Override
     public boolean add(Vehicle vehicle) {
+        if (!Validator.validerVehicule(vehicle.getPlateNumber(), vehicle.getOwnerName())) {
+            return false;
+        }
         String sql = "INSERT INTO vehicles(plate_number, owner_name, vehicle_type, entry_time, parking_spot_id) VALUES(?,?,?,?,?)";
 
         try (Connection conn = getConnection();
