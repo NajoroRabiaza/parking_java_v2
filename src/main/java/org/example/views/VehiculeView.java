@@ -80,7 +80,7 @@ public class VehiculeView {
         VBox header = new VBox(8);
         header.setPadding(new Insets(0, 0, 15, 0));
 
-        Label titleLabel = new Label("🚗 Gestion des Véhicules");
+        Label titleLabel = new Label("Gestion des Véhicules");
         titleLabel.setFont(Font.font("Arial", FontWeight.BOLD, 28));
         titleLabel.setTextFill(Color.DARKBLUE);
 
@@ -129,18 +129,18 @@ public class VehiculeView {
         typeComboBox.setPromptText("Sélectionner un type");
         typeComboBox.setPrefWidth(290);
 
-        Label infoPlace = new Label("ℹ️ La place sera assignée automatiquement");
+        Label infoPlace = new Label("La place sera assignée automatiquement");
         infoPlace.setFont(Font.font("Arial", 11));
         infoPlace.setTextFill(Color.GRAY);
 
         HBox buttonBox = new HBox(10);
 
-        Button btnAdd = new Button("🚗 Faire entrer");
+        Button btnAdd = new Button("Faire entrer");
         btnAdd.setStyle("-fx-background-color: #2196F3; -fx-text-fill: white; -fx-font-weight: bold;");
         btnAdd.setPrefWidth(135);
         btnAdd.setOnAction(e -> addVehicule());
 
-        Button btnClear = new Button("🔄 Effacer");
+        Button btnClear = new Button("Effacer");
         btnClear.setStyle("-fx-background-color: #9E9E9E; -fx-text-fill: white;");
         btnClear.setPrefWidth(115);
         btnClear.setOnAction(e -> clearForm());
@@ -171,7 +171,7 @@ public class VehiculeView {
         HBox searchBox = new HBox(10);
         searchBox.setAlignment(Pos.CENTER_LEFT);
 
-        Label lblSearch = new Label("🔍 Rechercher :");
+        Label lblSearch = new Label("Rechercher :");
         searchField = new TextField();
         searchField.setPromptText("Rechercher par plaque...");
         searchField.setPrefWidth(280);
@@ -210,7 +210,7 @@ public class VehiculeView {
         // boutons d'action
         HBox actionButtons = new HBox(10);
 
-        Button btnSortir = new Button("🚗 Faire sortir");
+        Button btnSortir = new Button("Faire sortir");
         btnSortir.setStyle("-fx-background-color: #F44336; -fx-text-fill: white; -fx-font-weight: bold;");
         btnSortir.setOnAction(e -> faireSortir());
 
@@ -219,7 +219,7 @@ public class VehiculeView {
         btnRefresh.setOnAction(e -> {
             loadFromDatabase();
             updateStats();
-            showInfoMessage("🔄 Tableau rechargé depuis la BDD");
+            showInfoMessage("Tableau rechargé depuis la BDD");
         });
 
         actionButtons.getChildren().addAll(btnSortir, btnRefresh);
@@ -242,11 +242,11 @@ public class VehiculeView {
 
         // validations
         if (plaque.isEmpty() || proprietaire.isEmpty() || type == null) {
-            showErrorMessage("❌ Veuillez remplir tous les champs obligatoires (*)");
+            showErrorMessage("Veuillez remplir tous les champs obligatoires (*)");
             return;
         }
         if (plaque.length() < 4) {
-            showErrorMessage("❌ La plaque doit contenir au moins 4 caractères");
+            showErrorMessage("La plaque doit contenir au moins 4 caractères");
             return;
         }
 
@@ -262,7 +262,7 @@ public class VehiculeView {
         // le service trouve automatiquement la première place libre
         ParkingSpot placeLibre = parkingService.trouverPlaceLibre();
         if (placeLibre == null) {
-            showErrorMessage("❌ Parking complet ! Aucune place disponible.");
+            showErrorMessage("Parking complet ! Aucune place disponible.");
             return;
         }
 
@@ -270,12 +270,12 @@ public class VehiculeView {
         boolean succes = parkingService.entrerVehicule(vehicle, placeLibre.getId());
 
         if (succes) {
-            showSuccessMessage("✅ " + plaque + " garé à la place " + placeLibre.getSpotNumber());
+            showSuccessMessage(plaque + " garé à la place " + placeLibre.getSpotNumber());
             clearForm();
             loadFromDatabase();
             updateStats();
         } else {
-            showErrorMessage("❌ Erreur lors de l'enregistrement. Vérifiez la plaque.");
+            showErrorMessage("Erreur lors de l'enregistrement. Vérifiez la plaque.");
         }
     }
 
@@ -287,7 +287,7 @@ public class VehiculeView {
         VehiculeData selected = tableView.getSelectionModel().getSelectedItem();
 
         if (selected == null) {
-            showErrorMessage("❌ Veuillez sélectionner un véhicule à faire sortir");
+            showErrorMessage("Veuillez sélectionner un véhicule à faire sortir");
             return;
         }
 
@@ -301,11 +301,11 @@ public class VehiculeView {
             boolean succes = parkingService.sortirVehicule(selected.getId());
 
             if (succes) {
-                showSuccessMessage("✅ Sortie de " + selected.getImmatriculation() + " enregistrée - place libérée");
+                showSuccessMessage(selected.getImmatriculation() + " enregistrée - place libérée");
                 loadFromDatabase();
                 updateStats();
             } else {
-                showErrorMessage("❌ Erreur lors de la sortie");
+                showErrorMessage("Erreur lors de la sortie");
             }
         }
     }
@@ -378,7 +378,7 @@ public class VehiculeView {
     private void updateStats() {
         int gares = parkingService.getVehicleDAO().getCurrentlyParked().size();
         int libres = parkingService.getSpotDAO().getAvailableSpotsCount();
-        statsLabel.setText("🚗 Véhicules garés : " + gares + "  |  🅿️ Places libres : " + libres);
+        statsLabel.setText("Véhicules garés : " + gares + "  |  Places libres : " + libres);
     }
 
     private void clearForm() {

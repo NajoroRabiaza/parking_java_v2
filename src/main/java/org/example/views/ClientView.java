@@ -57,9 +57,23 @@ public class ClientView {
 
         mainLayout.setTop(createHeader());
 
+        // on crée les sections UNE seule fois chacune
+        // avant, createTableSection() était appelée 2 fois ce qui créait un tableau fantôme
+        VBox formSection = createFormSection();
+        VBox tableSection = createTableSection();
+
+        // ScrollPane autour du formulaire pour que les boutons restent accessibles
+        // même si la fenêtre est trop petite en hauteur
+        ScrollPane formScroll = new ScrollPane(formSection);
+        formScroll.setFitToWidth(true);
+        formScroll.setPrefWidth(400);
+        formScroll.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
+
         HBox centerLayout = new HBox(20);
-        centerLayout.getChildren().addAll(createFormSection(), createTableSection());
-        HBox.setHgrow(createTableSection(), Priority.ALWAYS);
+        centerLayout.getChildren().addAll(formScroll, tableSection);
+        // HGrow est appliqué sur le vrai objet tableSection
+        HBox.setHgrow(tableSection, Priority.ALWAYS);
+
         mainLayout.setCenter(centerLayout);
 
         Scene scene = new Scene(mainLayout, 1300, 700);
@@ -72,7 +86,7 @@ public class ClientView {
         VBox header = new VBox(10);
         header.setPadding(new Insets(0, 0, 20, 0));
 
-        Label titleLabel = new Label("👤 Gestion des Clients et Abonnements");
+        Label titleLabel = new Label("Gestion des Clients et Abonnements");
         titleLabel.setFont(Font.font("Arial", FontWeight.BOLD, 28));
         titleLabel.setTextFill(Color.DARKORANGE);
 
@@ -224,12 +238,29 @@ public class ClientView {
         tableView = new TableView<>();
         tableView.setItems(clientsList);
 
-        TableColumn<ClientData, String> colNom     = new TableColumn<>("Nom");     colNom.setCellValueFactory(new PropertyValueFactory<>("nom"));     colNom.setPrefWidth(120);
-        TableColumn<ClientData, String> colPrenom  = new TableColumn<>("Prénom");  colPrenom.setCellValueFactory(new PropertyValueFactory<>("prenom")); colPrenom.setPrefWidth(120);
-        TableColumn<ClientData, String> colTel     = new TableColumn<>("Téléphone"); colTel.setCellValueFactory(new PropertyValueFactory<>("telephone")); colTel.setPrefWidth(120);
-        TableColumn<ClientData, String> colEmail   = new TableColumn<>("Email");   colEmail.setCellValueFactory(new PropertyValueFactory<>("email"));   colEmail.setPrefWidth(180);
-        TableColumn<ClientData, String> colType    = new TableColumn<>("Type");    colType.setCellValueFactory(new PropertyValueFactory<>("typeAbonnement")); colType.setPrefWidth(130);
-        TableColumn<ClientData, String> colNumero  = new TableColumn<>("N° Abonnement"); colNumero.setCellValueFactory(new PropertyValueFactory<>("numeroAbonnement")); colNumero.setPrefWidth(120);
+        TableColumn<ClientData, String> colNom    = new TableColumn<>("Nom");
+        colNom.setCellValueFactory(new PropertyValueFactory<>("nom"));
+        colNom.setPrefWidth(120);
+
+        TableColumn<ClientData, String> colPrenom = new TableColumn<>("Prénom");
+        colPrenom.setCellValueFactory(new PropertyValueFactory<>("prenom"));
+        colPrenom.setPrefWidth(120);
+
+        TableColumn<ClientData, String> colTel    = new TableColumn<>("Téléphone");
+        colTel.setCellValueFactory(new PropertyValueFactory<>("telephone"));
+        colTel.setPrefWidth(120);
+
+        TableColumn<ClientData, String> colEmail  = new TableColumn<>("Email");
+        colEmail.setCellValueFactory(new PropertyValueFactory<>("email"));
+        colEmail.setPrefWidth(180);
+
+        TableColumn<ClientData, String> colType   = new TableColumn<>("Type");
+        colType.setCellValueFactory(new PropertyValueFactory<>("typeAbonnement"));
+        colType.setPrefWidth(130);
+
+        TableColumn<ClientData, String> colNumero = new TableColumn<>("N° Abonnement");
+        colNumero.setCellValueFactory(new PropertyValueFactory<>("numeroAbonnement"));
+        colNumero.setPrefWidth(120);
 
         TableColumn<ClientData, String> colDateFin = new TableColumn<>("Date fin");
         colDateFin.setCellValueFactory(new PropertyValueFactory<>("dateFin"));
@@ -238,8 +269,10 @@ public class ClientView {
             @Override
             protected void updateItem(String item, boolean empty) {
                 super.updateItem(item, empty);
-                if (empty || item == null || item.equals("-")) { setText(null); setStyle(""); }
-                else {
+                if (empty || item == null || item.equals("-")) {
+                    setText(null);
+                    setStyle("");
+                } else {
                     setText(item);
                     try {
                         LocalDate dateFin = LocalDate.parse(item, DateTimeFormatter.ofPattern("dd/MM/yyyy"));
@@ -249,7 +282,9 @@ public class ClientView {
                             setStyle("-fx-background-color: #FFF9C4; -fx-text-fill: #F57F17;");
                         else
                             setStyle("-fx-background-color: #C8E6C9; -fx-text-fill: #2E7D32;");
-                    } catch (Exception e) { setStyle(""); }
+                    } catch (Exception e) {
+                        setStyle("");
+                    }
                 }
             }
         });
@@ -258,7 +293,7 @@ public class ClientView {
 
         HBox actionButtons = new HBox(10);
 
-        Button btnModify = new Button("✏️ Modifier");
+        Button btnModify = new Button("Modifier");
         btnModify.setStyle("-fx-background-color: #2196F3; -fx-text-fill: white;");
         btnModify.setOnAction(e -> modifyClient());
 
@@ -287,34 +322,37 @@ public class ClientView {
         LocalDate dateFin = dateFinPicker.getValue();
 
         if (nom.isEmpty() || prenom.isEmpty() || telephone.isEmpty() || type == null) {
-            showErrorMessage(" Veuillez remplir tous les champs obligatoires (*)");
+            showErrorMessage("Veuillez remplir tous les champs obligatoires (*)");
             return;
         }
         if (telephone.length() < 10) {
-            showErrorMessage(" Le numéro de téléphone doit contenir au moins 10 chiffres");
+            showErrorMessage("Le numéro de téléphone doit contenir au moins 10 chiffres");
             return;
         }
         if (!email.isEmpty() && !email.contains("@")) {
-            showErrorMessage(" L'email n'est pas valide");
+            showErrorMessage("L'email n'est pas valide");
             return;
         }
         for (ClientData c : clientsList) {
             if (c.getTelephone().equals(telephone)) {
-                showErrorMessage(" Un client avec ce numéro de téléphone existe déjà !");
+                showErrorMessage("Un client avec ce numéro de téléphone existe déjà !");
                 return;
             }
         }
 
         String dateFinStr = dateFin != null ? dateFin.format(DateTimeFormatter.ofPattern("dd/MM/yyyy")) : "-";
         clientsList.add(new ClientData(nom, prenom, telephone, email, type, numero, dateFinStr));
-        showSuccessMessage(" Client ajouté avec succès !");
+        showSuccessMessage("Client ajouté avec succès !");
         clearForm();
         updateStats();
     }
 
     private void modifyClient() {
         ClientData selected = tableView.getSelectionModel().getSelectedItem();
-        if (selected == null) { showErrorMessage(" Veuillez sélectionner un client à modifier"); return; }
+        if (selected == null) {
+            showErrorMessage("Veuillez sélectionner un client à modifier");
+            return;
+        }
         nomField.setText(selected.getNom());
         prenomField.setText(selected.getPrenom());
         telephoneField.setText(selected.getTelephone());
@@ -331,23 +369,30 @@ public class ClientView {
 
     private void deleteClient() {
         ClientData selected = tableView.getSelectionModel().getSelectedItem();
-        if (selected == null) { showErrorMessage(" Veuillez sélectionner un client à supprimer"); return; }
+        if (selected == null) {
+            showErrorMessage("Veuillez sélectionner un client à supprimer");
+            return;
+        }
         Alert alert = new Alert(Alert.AlertType.CONFIRMATION);
         alert.setTitle("Confirmation");
         alert.setHeaderText("Supprimer le client ?");
         alert.setContentText("Voulez-vous vraiment supprimer " + selected.getPrenom() + " " + selected.getNom() + " ?");
         if (alert.showAndWait().get() == ButtonType.OK) {
             clientsList.remove(selected);
-            showSuccessMessage(" Client supprimé");
+            showSuccessMessage("Client supprimé");
             updateStats();
         }
     }
 
     private void renewAbonnement() {
         ClientData selected = tableView.getSelectionModel().getSelectedItem();
-        if (selected == null) { showErrorMessage("Veuillez sélectionner un client"); return; }
+        if (selected == null) {
+            showErrorMessage("Veuillez sélectionner un client");
+            return;
+        }
         if (selected.getTypeAbonnement().equals("Occasionnel")) {
-            showErrorMessage("Les clients occasionnels n'ont pas d'abonnement à renouveler"); return;
+            showErrorMessage("Les clients occasionnels n'ont pas d'abonnement à renouveler");
+            return;
         }
         LocalDate nouvelleDateFin = selected.getTypeAbonnement().contains("Mensuel")
                 ? LocalDate.now().plusMonths(1)
@@ -364,21 +409,32 @@ public class ClientView {
     }
 
     private void searchClient(String query) {
-        if (query.isEmpty()) { tableView.setItems(clientsList); return; }
+        if (query.isEmpty()) {
+            tableView.setItems(clientsList);
+            return;
+        }
         ObservableList<ClientData> filtered = FXCollections.observableArrayList();
         String lq = query.toLowerCase();
         for (ClientData c : clientsList) {
-            if (c.getNom().toLowerCase().contains(lq) || c.getPrenom().toLowerCase().contains(lq) || c.getTelephone().contains(query))
+            if (c.getNom().toLowerCase().contains(lq)
+                    || c.getPrenom().toLowerCase().contains(lq)
+                    || c.getTelephone().contains(query)) {
                 filtered.add(c);
+            }
         }
         tableView.setItems(filtered);
     }
 
     private void filterByType() {
         String sel = filterTypeComboBox.getValue();
-        if (sel.equals("Tous")) { tableView.setItems(clientsList); return; }
+        if (sel.equals("Tous")) {
+            tableView.setItems(clientsList);
+            return;
+        }
         ObservableList<ClientData> filtered = FXCollections.observableArrayList();
-        for (ClientData c : clientsList) { if (c.getTypeAbonnement().equals(sel)) filtered.add(c); }
+        for (ClientData c : clientsList) {
+            if (c.getTypeAbonnement().equals(sel)) filtered.add(c);
+        }
         tableView.setItems(filtered);
     }
 
@@ -386,8 +442,9 @@ public class ClientView {
         int total = clientsList.size();
         int occasionnels = 0, abonnes = 0, expires = 0;
         for (ClientData c : clientsList) {
-            if (c.getTypeAbonnement().equals("Occasionnel")) { occasionnels++; }
-            else {
+            if (c.getTypeAbonnement().equals("Occasionnel")) {
+                occasionnels++;
+            } else {
                 abonnes++;
                 if (!c.getDateFin().equals("-")) {
                     try {
@@ -398,15 +455,20 @@ public class ClientView {
             }
         }
         statsLabel.setText(String.format(
-                "Total: %d  |  Occasionnels: %d  |  Abonnés: %d  |  ⚠️ Expirés: %d",
+                "Total: %d  |  Occasionnels: %d  |  Abonnes: %d  |  Expires: %d",
                 total, occasionnels, abonnes, expires
         ));
     }
 
     private void clearForm() {
-        nomField.clear(); prenomField.clear(); telephoneField.clear(); emailField.clear();
-        typeAbonnementComboBox.setValue(null); numeroAbonnementField.clear();
-        dateDebutPicker.setValue(LocalDate.now()); dateFinPicker.setValue(null);
+        nomField.clear();
+        prenomField.clear();
+        telephoneField.clear();
+        emailField.clear();
+        typeAbonnementComboBox.setValue(null);
+        numeroAbonnementField.clear();
+        dateDebutPicker.setValue(LocalDate.now());
+        dateFinPicker.setValue(null);
     }
 
     private void loadSampleData() {
@@ -419,7 +481,6 @@ public class ClientView {
 
     /**
      * Retour au dashboard avec le vrai username depuis SessionManager
-     * avant c'était hardcodé "admin" - maintenant c'est dynamique
      */
     private void backToDashboard() {
         new DashboardView(stage, SessionManager.getInstance().getNomConnecte());
@@ -434,17 +495,22 @@ public class ClientView {
 
         public ClientData(String nom, String prenom, String telephone, String email,
                           String typeAbonnement, String numeroAbonnement, String dateFin) {
-            this.nom = nom; this.prenom = prenom; this.telephone = telephone; this.email = email;
-            this.typeAbonnement = typeAbonnement; this.numeroAbonnement = numeroAbonnement; this.dateFin = dateFin;
+            this.nom = nom;
+            this.prenom = prenom;
+            this.telephone = telephone;
+            this.email = email;
+            this.typeAbonnement = typeAbonnement;
+            this.numeroAbonnement = numeroAbonnement;
+            this.dateFin = dateFin;
         }
 
-        public String getNom()               { return nom; }
-        public String getPrenom()            { return prenom; }
-        public String getTelephone()         { return telephone; }
-        public String getEmail()             { return email; }
-        public String getTypeAbonnement()    { return typeAbonnement; }
-        public String getNumeroAbonnement()  { return numeroAbonnement; }
-        public String getDateFin()           { return dateFin; }
-        public void setDateFin(String d)     { this.dateFin = d; }
+        public String getNom()              { return nom; }
+        public String getPrenom()           { return prenom; }
+        public String getTelephone()        { return telephone; }
+        public String getEmail()            { return email; }
+        public String getTypeAbonnement()   { return typeAbonnement; }
+        public String getNumeroAbonnement() { return numeroAbonnement; }
+        public String getDateFin()          { return dateFin; }
+        public void setDateFin(String d)    { this.dateFin = d; }
     }
 }

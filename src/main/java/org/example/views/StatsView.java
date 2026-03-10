@@ -63,7 +63,7 @@ public class StatsView {
         VBox header = new VBox(12);
         header.setPadding(new Insets(0, 0, 25, 0));
 
-        Label titleLabel = new Label("📊 Statistiques et Rapports");
+        Label titleLabel = new Label("Statistiques et Rapports");
         titleLabel.setFont(Font.font("Arial", FontWeight.BOLD, 32));
         titleLabel.setTextFill(Color.PURPLE);
 
@@ -96,7 +96,7 @@ public class StatsView {
         VBox vueEnsemble = new VBox(8);
         vueEnsemble.setAlignment(Pos.CENTER);
 
-        Label sectionTitle = new Label("📈 Taux d'occupation du parking");
+        Label sectionTitle = new Label("Taux d'occupation du parking");
         sectionTitle.setFont(Font.font("Arial", FontWeight.BOLD, 22));
         sectionTitle.setTextFill(Color.DARKBLUE);
 
@@ -124,7 +124,7 @@ public class StatsView {
         placesOccupeesLabel = new Label("...");
 
         VBox card1 = buildCard(
-                "🅿️ Places de Parking", "#4CAF50",
+                "Places de Parking", "#4CAF50",
                 "Total",     totalPlacesLabel,
                 "Libres",    placesLibresLabel,
                 "Occupées",  placesOccupeesLabel
@@ -136,7 +136,7 @@ public class StatsView {
         Label vehiculesLibresFiller = new Label(""); // juste pour remplir la carte
 
         VBox card2 = buildCard(
-                "🚗 Véhicules", "#2196F3",
+                "Véhicules", "#2196F3",
                 "Actuellement garés", vehiculesGaresLabel,
                 "Total historique",   vehiculesTotalLabel,
                 "",                   vehiculesLibresFiller
