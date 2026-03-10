@@ -138,8 +138,8 @@ public class LoginView {
             new Thread(() -> {
                 try {
                     Thread.sleep(1000);
-                    // TODO: DashboardView(stage) quand le dashboard sera fait
-                    // Platform.runLater(() -> new DashboardView(stage));
+                    // Ouvrir le Dashboard
+                    Platform.runLater(() -> new DashboardView(stage, username));
                 } catch (InterruptedException e) {
                     e.printStackTrace();
                 }
