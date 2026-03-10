@@ -32,46 +32,106 @@ public class LoginView {
     }
 
     private void initializeUI() {
-        Label titleLabel = new Label("Gestion de Parking");
-        titleLabel.setFont(Font.font("Arial", FontWeight.BOLD, 28));
-        titleLabel.setTextFill(Color.DARKBLUE);
 
-        Label subtitleLabel = new Label("Connexion");
-        subtitleLabel.setFont(Font.font("Arial", FontWeight.NORMAL, 16));
-        subtitleLabel.setTextFill(Color.GRAY);
+        Label titleLabel = new Label("🅿 PARKING MASTER");
+        titleLabel.setFont(Font.font("Arial", FontWeight.BOLD, 32));
+        titleLabel.setTextFill(Color.WHITE);
 
-        Label usernameLabel = new Label("Nom d'utilisateur :");
+        Label subtitleLabel = new Label("Connexion au système");
+        subtitleLabel.setFont(Font.font("Arial", 14));
+        subtitleLabel.setTextFill(Color.web("#ecf0f1"));
+
         usernameField = new TextField();
-        usernameField.setPromptText("Entrez votre nom d'utilisateur");
-        usernameField.setMaxWidth(300);
-
-        Label passwordLabel = new Label("Mot de passe :");
-        passwordField = new PasswordField();
-        passwordField.setPromptText("Entrez votre mot de passe");
-        passwordField.setMaxWidth(300);
-
-        messageLabel = new Label();
-        messageLabel.setFont(Font.font("Arial", FontWeight.NORMAL, 12));
-
-        Button loginButton = new Button("Se connecter");
-        loginButton.setStyle("-fx-background-color: #4CAF50; -fx-text-fill: white; -fx-font-size: 14px;");
-        loginButton.setPrefWidth(150);
-        loginButton.setOnAction(e -> handleLogin());
-
-        // on peut aussi appuyer sur Entrée dans le champ mot de passe
-        passwordField.setOnAction(e -> handleLogin());
-
-        VBox layout = new VBox(15);
-        layout.setAlignment(Pos.CENTER);
-        layout.setPadding(new Insets(50));
-        layout.getChildren().addAll(
-                titleLabel, subtitleLabel,
-                usernameLabel, usernameField,
-                passwordLabel, passwordField,
-                messageLabel, loginButton
+        usernameField.setPromptText("Nom d'utilisateur");
+        usernameField.setPrefWidth(250);
+        usernameField.setStyle(
+                "-fx-background-radius: 20;" +
+                        "-fx-padding: 10;" +
+                        "-fx-font-size: 13px;"
         );
 
-        Scene scene = new Scene(layout, 500, 450);
+        passwordField = new PasswordField();
+        passwordField.setPromptText("Mot de passe");
+        passwordField.setPrefWidth(250);
+        passwordField.setStyle(
+                "-fx-background-radius: 20;" +
+                        "-fx-padding: 10;" +
+                        "-fx-font-size: 13px;"
+        );
+
+        messageLabel = new Label();
+        messageLabel.setFont(Font.font(12));
+
+        Button loginButton = new Button("Se connecter");
+        loginButton.setPrefWidth(200);
+        loginButton.setStyle(
+                "-fx-background-color: #27ae60;" +
+                        "-fx-text-fill: white;" +
+                        "-fx-font-size: 14px;" +
+                        "-fx-font-weight: bold;" +
+                        "-fx-background-radius: 25;" +
+                        "-fx-padding: 10 20;" +
+                        "-fx-cursor: hand;"
+        );
+
+        loginButton.setOnMouseEntered(e ->
+                loginButton.setStyle(
+                        "-fx-background-color: #2ecc71;" +
+                                "-fx-text-fill: white;" +
+                                "-fx-font-size: 14px;" +
+                                "-fx-font-weight: bold;" +
+                                "-fx-background-radius: 25;" +
+                                "-fx-padding: 10 20;" +
+                                "-fx-cursor: hand;"
+                )
+        );
+
+        loginButton.setOnMouseExited(e ->
+                loginButton.setStyle(
+                        "-fx-background-color: #27ae60;" +
+                                "-fx-text-fill: white;" +
+                                "-fx-font-size: 14px;" +
+                                "-fx-font-weight: bold;" +
+                                "-fx-background-radius: 25;" +
+                                "-fx-padding: 10 20;" +
+                                "-fx-cursor: hand;"
+                )
+        );
+
+        loginButton.setOnAction(e -> handleLogin());
+        passwordField.setOnAction(e -> handleLogin());
+
+        VBox card = new VBox(15);
+        card.setAlignment(Pos.CENTER);
+        card.setPadding(new Insets(40));
+        card.setMaxWidth(350);
+        card.setStyle(
+                "-fx-background-color: rgba(255,255,255,0.95);" +
+                        "-fx-background-radius: 20;" +
+                        "-fx-effect: dropshadow(gaussian, rgba(0,0,0,0.3), 20, 0, 0, 5);"
+        );
+
+        Label formTitle = new Label("Connexion");
+        formTitle.setFont(Font.font("Arial", FontWeight.BOLD, 20));
+
+        card.getChildren().addAll(
+                formTitle,
+                usernameField,
+                passwordField,
+                messageLabel,
+                loginButton
+        );
+
+        VBox root = new VBox(20);
+        root.setAlignment(Pos.CENTER);
+        root.setStyle(
+                "-fx-background-color: linear-gradient(to bottom right, #667eea, #764ba2);"
+        );
+
+        root.getChildren().addAll(titleLabel, subtitleLabel, card);
+
+        Scene scene = new Scene(root, 600, 500);
+
         stage.setScene(scene);
         stage.setTitle("Gestion de Parking - Connexion");
         stage.show();

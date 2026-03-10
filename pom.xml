@@ -9,14 +9,11 @@
     <version>1.0-SNAPSHOT</version>
 
     <properties>
-        <!-- Propriétés communes -->
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
-        <!-- Versions des dépendances (récentes et compatibles Java 8) -->
         <sqlite.version>3.46.0.0</sqlite.version>
         <lombok.version>1.18.34</lombok.version>
-    </properties>
+        <javafx.version>21</javafx.version> </properties>
 
-    <!-- Dépendances communes -->
     <dependencies>
         <dependency>
             <groupId>org.xerial</groupId>
@@ -29,24 +26,25 @@
             <version>${lombok.version}</version>
             <scope>provided</scope>
         </dependency>
+        <dependency>
+            <groupId>org.openjfx</groupId>
+            <artifactId>javafx-controls</artifactId>
+            <version>${javafx.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>org.openjfx</groupId>
+            <artifactId>javafx-fxml</artifactId>
+            <version>${javafx.version}</version>
+        </dependency>
     </dependencies>
 
     <build>
-        <pluginManagement>
-            <plugins>
-                <plugin>
-                    <groupId>org.apache.maven.plugins</groupId>
-                    <artifactId>maven-compiler-plugin</artifactId>
-                    <version>3.11.0</version>
-                </plugin>
-            </plugins>
-        </pluginManagement>
         <plugins>
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-compiler-plugin</artifactId>
+                <version>3.11.0</version>
                 <configuration>
-                    <!-- Les valeurs source/target sont définies par profil -->
                     <annotationProcessorPaths>
                         <path>
                             <groupId>org.projectlombok</groupId>
@@ -56,16 +54,19 @@
                     </annotationProcessorPaths>
                 </configuration>
             </plugin>
+
             <plugin>
-                <groupId>org.codehaus.mojo</groupId>
-                <artifactId>exec-maven-plugin</artifactId>
-                <version>3.1.0</version>
+                <groupId>org.openjfx</groupId>
+                <artifactId>javafx-maven-plugin</artifactId>
+                <version>0.0.8</version>
+                <configuration>
+                    <mainClass>org.example.Main</mainClass>
+                </configuration>
             </plugin>
         </plugins>
     </build>
 
     <profiles>
-        <!-- Profil par défaut : Java 8 -->
         <profile>
             <id>java8</id>
             <activation>
@@ -76,8 +77,6 @@
                 <maven.compiler.target>8</maven.compiler.target>
             </properties>
         </profile>
-
-        <!-- Profil pour Java 17 -->
         <profile>
             <id>java17</id>
             <properties>
