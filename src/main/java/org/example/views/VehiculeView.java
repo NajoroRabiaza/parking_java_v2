@@ -1,5 +1,12 @@
 package org.example.views;
 
+import org.example.models.Car;
+import org.example.models.Moto;
+import org.example.models.Camion;
+import org.example.models.Vehicle;
+import org.example.models.ParkingSpot;
+import org.example.services.ParkingService;
+import org.example.utils.SessionManager;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.geometry.Insets;
@@ -12,91 +19,79 @@ import javafx.scene.paint.Color;
 import javafx.scene.text.Font;
 import javafx.scene.text.FontWeight;
 import javafx.stage.Stage;
+import java.time.format.DateTimeFormatter;
+import java.util.List;
 
 /**
  * Interface de gestion des véhicules
- * Permet d'ajouter, modifier, supprimer et rechercher des véhicules
+ * Reliée au ParkingService pour les vraies opérations BDD
+ * - Entrée : ParkingService.entrerVehicule() - trouve une place libre et enregistre
+ * - Sortie  : ParkingService.sortirVehicule() - enregistre la sortie et libère la place
+ * - Recherche : VehicleDAO.searchByPlate()
  */
 public class VehiculeView {
 
     private Stage stage;
 
-    // Composants du formulaire
-    private TextField immatriculationField;
-    private TextField marqueField;
-    private TextField modeleField;
-    private TextField couleurField;
-    private ComboBox<String> typeComboBox;
-    private TextField placeField;
+    // le service qui gère la logique métier (entrée/sortie véhicules)
+    private ParkingService parkingService;
 
-    // Composants de la liste
+    // champs du formulaire
+    private TextField plaqueField;
+    private TextField proprietaireField;
+    private ComboBox<String> typeComboBox;
+
+    // tableau
     private TableView<VehiculeData> tableView;
     private ObservableList<VehiculeData> vehiculesList;
     private TextField searchField;
 
-    // Label pour les messages
     private Label messageLabel;
+    private Label statsLabel;
 
-    /**
-     * Constructeur
-     * @param stage La fenêtre principale
-     */
     public VehiculeView(Stage stage) {
         this.stage = stage;
         this.vehiculesList = FXCollections.observableArrayList();
+        this.parkingService = new ParkingService();
         initializeUI();
-        loadSampleData(); // Données de test (  remplacera par vraies données BDD)
+        // on charge les vrais véhicules depuis la BDD au démarrage
+        loadFromDatabase();
+        updateStats();
     }
 
-    /**
-     * Initialise l'interface graphique
-     */
     private void initializeUI() {
         BorderPane mainLayout = new BorderPane();
         mainLayout.setPadding(new Insets(15));
 
-        // === EN-TÊTE ===
-        VBox header = createHeader();
-        mainLayout.setTop(header);
+        mainLayout.setTop(createHeader());
 
-        // === FORMULAIRE (GAUCHE) ===
-        VBox formSection = createFormSection();
-
-        // === TABLEAU (CENTRE) ===
-        VBox tableSection = createTableSection();
-
-        // Layout central avec formulaire et tableau côte à côte
         HBox centerLayout = new HBox(20);
-        centerLayout.getChildren().addAll(formSection, tableSection);
-        HBox.setHgrow(tableSection, Priority.ALWAYS);
-
+        centerLayout.getChildren().addAll(createFormSection(), createTableSection());
+        HBox.setHgrow(createTableSection(), Priority.ALWAYS);
         mainLayout.setCenter(centerLayout);
 
-        // Créer la scène
         Scene scene = new Scene(mainLayout, 1200, 700);
         stage.setScene(scene);
         stage.setTitle("Gestion des Véhicules");
         stage.show();
     }
 
-    /**
-     * Crée l'en-tête
-     */
     private VBox createHeader() {
-        VBox header = new VBox(10);
-        header.setPadding(new Insets(0, 0, 20, 0));
+        VBox header = new VBox(8);
+        header.setPadding(new Insets(0, 0, 15, 0));
 
-        // Titre
         Label titleLabel = new Label("🚗 Gestion des Véhicules");
         titleLabel.setFont(Font.font("Arial", FontWeight.BOLD, 28));
         titleLabel.setTextFill(Color.DARKBLUE);
 
-        // Bouton retour
         Button btnBack = new Button("← Retour au Dashboard");
         btnBack.setStyle("-fx-background-color: #757575; -fx-text-fill: white;");
         btnBack.setOnAction(e -> backToDashboard());
 
-        // Message
+        statsLabel = new Label();
+        statsLabel.setFont(Font.font("Arial", FontWeight.BOLD, 13));
+        statsLabel.setTextFill(Color.DARKBLUE);
+
         messageLabel = new Label();
         messageLabel.setFont(Font.font("Arial", 12));
 
@@ -104,66 +99,50 @@ public class VehiculeView {
         headerTop.setAlignment(Pos.CENTER_LEFT);
         headerTop.getChildren().addAll(btnBack, titleLabel);
 
-        header.getChildren().addAll(headerTop, messageLabel);
-
+        header.getChildren().addAll(headerTop, statsLabel, messageLabel);
         return header;
     }
 
-    /**
-     * Crée la section formulaire
-     */
     private VBox createFormSection() {
-        VBox formBox = new VBox(15);
+        VBox formBox = new VBox(12);
         formBox.setPadding(new Insets(20));
-        formBox.setStyle("-fx-background-color: #f5f5f5; -fx-background-radius: 10;");
-        formBox.setPrefWidth(350);
+        formBox.setStyle("-fx-background-color: #e3f2fd; -fx-background-radius: 10;");
+        formBox.setPrefWidth(340);
 
-        Label formTitle = new Label("Enregistrer un véhicule");
+        Label formTitle = new Label("Enregistrer une entrée");
         formTitle.setFont(Font.font("Arial", FontWeight.BOLD, 18));
 
-        // Champ Immatriculation
-        Label lblImmat = new Label("Immatriculation * :");
-        immatriculationField = new TextField();
-        immatriculationField.setPromptText("Ex: AB-123-CD");
+        // plaque = plateNumber dans le backend
+        Label lblPlaque = new Label("Plaque d'immatriculation * :");
+        plaqueField = new TextField();
+        plaqueField.setPromptText("Ex: AB-123-CD");
 
-        // Champ Marque
-        Label lblMarque = new Label("Marque * :");
-        marqueField = new TextField();
-        marqueField.setPromptText("Ex: Toyota");
+        // propriétaire = ownerName dans le backend
+        Label lblProp = new Label("Propriétaire * :");
+        proprietaireField = new TextField();
+        proprietaireField.setPromptText("Nom du propriétaire");
 
-        // Champ Modèle
-        Label lblModele = new Label("Modèle :");
-        modeleField = new TextField();
-        modeleField.setPromptText("Ex: Corolla");
-
-        // Champ Couleur
-        Label lblCouleur = new Label("Couleur :");
-        couleurField = new TextField();
-        couleurField.setPromptText("Ex: Bleu");
-
-        // ComboBox Type
+        // les 3 types qui correspondent aux sous-classes : Car, Moto, Camion
         Label lblType = new Label("Type de véhicule * :");
         typeComboBox = new ComboBox<>();
-        typeComboBox.getItems().addAll("Voiture", "Moto", "Camion", "SUV");
+        typeComboBox.getItems().addAll("Voiture", "Moto", "Camion");
         typeComboBox.setPromptText("Sélectionner un type");
-        typeComboBox.setPrefWidth(300);
+        typeComboBox.setPrefWidth(290);
 
-        // Champ Numéro de place
-        Label lblPlace = new Label("Numéro de place :");
-        placeField = new TextField();
-        placeField.setPromptText("Ex: A12");
+        Label infoPlace = new Label("ℹ️ La place sera assignée automatiquement");
+        infoPlace.setFont(Font.font("Arial", 11));
+        infoPlace.setTextFill(Color.GRAY);
 
-        // Boutons
         HBox buttonBox = new HBox(10);
 
-        Button btnAdd = new Button("➕ Ajouter");
-        btnAdd.setStyle("-fx-background-color: #4CAF50; -fx-text-fill: white; -fx-font-weight: bold;");
-        btnAdd.setPrefWidth(120);
+        Button btnAdd = new Button("🚗 Faire entrer");
+        btnAdd.setStyle("-fx-background-color: #2196F3; -fx-text-fill: white; -fx-font-weight: bold;");
+        btnAdd.setPrefWidth(135);
         btnAdd.setOnAction(e -> addVehicule());
 
         Button btnClear = new Button("🔄 Effacer");
-        btnClear.setStyle("-fx-background-color: #FF9800; -fx-text-fill: white;");
-        btnClear.setPrefWidth(120);
+        btnClear.setStyle("-fx-background-color: #9E9E9E; -fx-text-fill: white;");
+        btnClear.setPrefWidth(115);
         btnClear.setOnAction(e -> clearForm());
 
         buttonBox.getChildren().addAll(btnAdd, btnClear);
@@ -171,12 +150,10 @@ public class VehiculeView {
         formBox.getChildren().addAll(
                 formTitle,
                 new Separator(),
-                lblImmat, immatriculationField,
-                lblMarque, marqueField,
-                lblModele, modeleField,
-                lblCouleur, couleurField,
+                lblPlaque, plaqueField,
+                lblProp, proprietaireField,
                 lblType, typeComboBox,
-                lblPlace, placeField,
+                infoPlace,
                 new Label(""),
                 buttonBox
         );
@@ -184,78 +161,68 @@ public class VehiculeView {
         return formBox;
     }
 
-    /**
-     * Crée la section tableau
-     */
     private VBox createTableSection() {
         VBox tableBox = new VBox(15);
 
-        Label tableTitle = new Label("Liste des véhicules dans le parking");
+        Label tableTitle = new Label("Véhicules actuellement garés");
         tableTitle.setFont(Font.font("Arial", FontWeight.BOLD, 18));
 
-        // Barre de recherche
+        // barre de recherche
         HBox searchBox = new HBox(10);
         searchBox.setAlignment(Pos.CENTER_LEFT);
 
         Label lblSearch = new Label("🔍 Rechercher :");
         searchField = new TextField();
-        searchField.setPromptText("Rechercher par immatriculation...");
-        searchField.setPrefWidth(300);
+        searchField.setPromptText("Rechercher par plaque...");
+        searchField.setPrefWidth(280);
+        // la recherche appelle la BDD directement quand on tape
         searchField.textProperty().addListener((obs, oldVal, newVal) -> searchVehicule(newVal));
 
         searchBox.getChildren().addAll(lblSearch, searchField);
 
-        // Tableau
+        // tableau
         tableView = new TableView<>();
         tableView.setItems(vehiculesList);
 
-        // Colonnes
-        TableColumn<VehiculeData, String> colImmat = new TableColumn<>("Immatriculation");
-        colImmat.setCellValueFactory(new PropertyValueFactory<>("immatriculation"));
-        colImmat.setPrefWidth(150);
+        // on n'affiche pas l'id mais on en a besoin pour sortirVehicule()
+        TableColumn<VehiculeData, String> colPlaque = new TableColumn<>("Plaque");
+        colPlaque.setCellValueFactory(new PropertyValueFactory<>("immatriculation"));
+        colPlaque.setPrefWidth(140);
 
-        TableColumn<VehiculeData, String> colMarque = new TableColumn<>("Marque");
-        colMarque.setCellValueFactory(new PropertyValueFactory<>("marque"));
-        colMarque.setPrefWidth(120);
-
-        TableColumn<VehiculeData, String> colModele = new TableColumn<>("Modèle");
-        colModele.setCellValueFactory(new PropertyValueFactory<>("modele"));
-        colModele.setPrefWidth(120);
-
-        TableColumn<VehiculeData, String> colCouleur = new TableColumn<>("Couleur");
-        colCouleur.setCellValueFactory(new PropertyValueFactory<>("couleur"));
-        colCouleur.setPrefWidth(100);
+        TableColumn<VehiculeData, String> colProp = new TableColumn<>("Propriétaire");
+        colProp.setCellValueFactory(new PropertyValueFactory<>("proprietaire"));
+        colProp.setPrefWidth(160);
 
         TableColumn<VehiculeData, String> colType = new TableColumn<>("Type");
         colType.setCellValueFactory(new PropertyValueFactory<>("type"));
         colType.setPrefWidth(100);
 
-        TableColumn<VehiculeData, String> colPlace = new TableColumn<>("Place");
+        TableColumn<VehiculeData, String> colPlace = new TableColumn<>("Place assignée");
         colPlace.setCellValueFactory(new PropertyValueFactory<>("place"));
-        colPlace.setPrefWidth(80);
+        colPlace.setPrefWidth(120);
 
         TableColumn<VehiculeData, String> colHeure = new TableColumn<>("Heure d'entrée");
         colHeure.setCellValueFactory(new PropertyValueFactory<>("heureEntree"));
-        colHeure.setPrefWidth(150);
+        colHeure.setPrefWidth(160);
 
-        tableView.getColumns().addAll(colImmat, colMarque, colModele, colCouleur, colType, colPlace, colHeure);
+        tableView.getColumns().addAll(colPlaque, colProp, colType, colPlace, colHeure);
 
-        // Boutons d'action
+        // boutons d'action
         HBox actionButtons = new HBox(10);
 
-        Button btnModify = new Button("✏️ Modifier");
-        btnModify.setStyle("-fx-background-color: #2196F3; -fx-text-fill: white;");
-        btnModify.setOnAction(e -> modifyVehicule());
+        Button btnSortir = new Button("🚗 Faire sortir");
+        btnSortir.setStyle("-fx-background-color: #F44336; -fx-text-fill: white; -fx-font-weight: bold;");
+        btnSortir.setOnAction(e -> faireSortir());
 
-        Button btnDelete = new Button("🗑️ Supprimer");
-        btnDelete.setStyle("-fx-background-color: #F44336; -fx-text-fill: white;");
-        btnDelete.setOnAction(e -> deleteVehicule());
-
-        Button btnRefresh = new Button("🔄 Actualiser");
+        Button btnRefresh = new Button("↻ Actualiser");
         btnRefresh.setStyle("-fx-background-color: #9E9E9E; -fx-text-fill: white;");
-        btnRefresh.setOnAction(e -> refreshTable());
+        btnRefresh.setOnAction(e -> {
+            loadFromDatabase();
+            updateStats();
+            showInfoMessage("🔄 Tableau rechargé depuis la BDD");
+        });
 
-        actionButtons.getChildren().addAll(btnModify, btnDelete, btnRefresh);
+        actionButtons.getChildren().addAll(btnSortir, btnRefresh);
 
         tableBox.getChildren().addAll(tableTitle, searchBox, tableView, actionButtons);
         VBox.setVgrow(tableView, Priority.ALWAYS);
@@ -264,201 +231,198 @@ public class VehiculeView {
     }
 
     /**
-     * Ajoute un véhicule (validation + ajout)
+     * Enregistre l'entrée d'un véhicule dans le parking
+     * Crée le bon objet (Car/Moto/Camion) et appelle ParkingService.entrerVehicule()
+     * Le service trouve une place libre et met tout à jour en BDD
      */
     private void addVehicule() {
-        // Récupérer les valeurs
-        String immat = immatriculationField.getText().trim();
-        String marque = marqueField.getText().trim();
-        String modele = modeleField.getText().trim();
-        String couleur = couleurField.getText().trim();
+        String plaque = plaqueField.getText().trim().toUpperCase();
+        String proprietaire = proprietaireField.getText().trim();
         String type = typeComboBox.getValue();
-        String place = placeField.getText().trim();
 
-        // VALIDATION DES CHAMPS
-        if (immat.isEmpty() || marque.isEmpty() || type == null) {
-            showErrorMessage("   Veuillez remplir tous les champs obligatoires (*)");
+        // validations
+        if (plaque.isEmpty() || proprietaire.isEmpty() || type == null) {
+            showErrorMessage("❌ Veuillez remplir tous les champs obligatoires (*)");
+            return;
+        }
+        if (plaque.length() < 4) {
+            showErrorMessage("❌ La plaque doit contenir au moins 4 caractères");
             return;
         }
 
-        // Validation format immatriculation (exemple simple)
-        if (immat.length() < 5) {
-            showErrorMessage("   L'immatriculation doit contenir au moins 5 caractères");
+        // on crée le bon type de véhicule selon le choix
+        // polymorphisme - Car, Moto ou Camion
+        Vehicle vehicle;
+        switch (type) {
+            case "Moto":   vehicle = new Moto(plaque, proprietaire);   break;
+            case "Camion": vehicle = new Camion(plaque, proprietaire); break;
+            default:       vehicle = new Car(plaque, proprietaire);    break;
+        }
+
+        // le service trouve automatiquement la première place libre
+        ParkingSpot placeLibre = parkingService.trouverPlaceLibre();
+        if (placeLibre == null) {
+            showErrorMessage("❌ Parking complet ! Aucune place disponible.");
             return;
         }
 
-        // Vérifier si l'immatriculation existe déjà
-        for (VehiculeData v : vehiculesList) {
-            if (v.getImmatriculation().equalsIgnoreCase(immat)) {
-                showErrorMessage("   Cette immatriculation existe déjà !");
-                return;
-            }
+        // on entre le véhicule - le service fait tout : add vehicle + occupySpot
+        boolean succes = parkingService.entrerVehicule(vehicle, placeLibre.getId());
+
+        if (succes) {
+            showSuccessMessage("✅ " + plaque + " garé à la place " + placeLibre.getSpotNumber());
+            clearForm();
+            loadFromDatabase();
+            updateStats();
+        } else {
+            showErrorMessage("❌ Erreur lors de l'enregistrement. Vérifiez la plaque.");
         }
-
-        // TODO: ajouter ici l'appel à la méthode DAO pour sauvegarder en BDD
-        // Exemple: vehiculeDAO.ajouterVehicule(new Vehicule(immat, marque, modele, couleur, type, place));
-
-        // Pour l'instant, on ajoute juste dans la liste (données temporaires)
-        String heureEntree = java.time.LocalDateTime.now().format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm"));
-        vehiculesList.add(new VehiculeData(immat, marque, modele, couleur, type, place, heureEntree));
-
-        showSuccessMessage("   Véhicule ajouté avec succès !");
-        clearForm();
     }
 
     /**
-     * Modifie un véhicule sélectionné
+     * Enregistre la sortie du véhicule sélectionné
+     * Appelle ParkingService.sortirVehicule() qui marque exit_time et libère la place
      */
-    private void modifyVehicule() {
+    private void faireSortir() {
         VehiculeData selected = tableView.getSelectionModel().getSelectedItem();
 
         if (selected == null) {
-            showErrorMessage("   Veuillez sélectionner un véhicule à modifier");
+            showErrorMessage("❌ Veuillez sélectionner un véhicule à faire sortir");
             return;
         }
 
-        // Pré-remplir le formulaire avec les données sélectionnées
-        immatriculationField.setText(selected.getImmatriculation());
-        marqueField.setText(selected.getMarque());
-        modeleField.setText(selected.getModele());
-        couleurField.setText(selected.getCouleur());
-        typeComboBox.setValue(selected.getType());
-        placeField.setText(selected.getPlace());
-
-        // TODO: ajouter la logique de modification en BDD
-        showInfoMessage("ℹ Modifiez les champs et cliquez sur 'Ajouter' pour sauvegarder");
-    }
-
-    /**
-     * Supprime un véhicule (sortie du parking)
-     */
-    private void deleteVehicule() {
-        VehiculeData selected = tableView.getSelectionModel().getSelectedItem();
-
-        if (selected == null) {
-            showErrorMessage("   Veuillez sélectionner un véhicule à supprimer");
-            return;
-        }
-
-        // Confirmation
         Alert alert = new Alert(Alert.AlertType.CONFIRMATION);
-        alert.setTitle("Confirmation");
-        alert.setHeaderText("Supprimer le véhicule ?");
-        alert.setContentText("Voulez-vous vraiment enregistrer la sortie du véhicule " + selected.getImmatriculation() + " ?");
+        alert.setTitle("Confirmation de sortie");
+        alert.setHeaderText("Enregistrer la sortie ?");
+        alert.setContentText("Véhicule : " + selected.getImmatriculation() + "\nPlace : " + selected.getPlace());
 
         if (alert.showAndWait().get() == ButtonType.OK) {
-            // TODO: ajouter ici l'appel à la méthode DAO pour supprimer de la BDD
-            // Exemple: vehiculeDAO.supprimerVehicule(selected.getId());
+            // on utilise l'id BDD du véhicule pour appeler sortirVehicule()
+            boolean succes = parkingService.sortirVehicule(selected.getId());
 
-            vehiculesList.remove(selected);
-            showSuccessMessage("   Véhicule supprimé (sortie enregistrée)");
+            if (succes) {
+                showSuccessMessage("✅ Sortie de " + selected.getImmatriculation() + " enregistrée - place libérée");
+                loadFromDatabase();
+                updateStats();
+            } else {
+                showErrorMessage("❌ Erreur lors de la sortie");
+            }
         }
     }
 
     /**
-     * Recherche un véhicule par immatriculation
+     * Recherche dans la BDD par plaque
+     * Si champ vide, recharge tout
      */
     private void searchVehicule(String query) {
         if (query.isEmpty()) {
-            tableView.setItems(vehiculesList);
+            loadFromDatabase();
             return;
         }
 
-        ObservableList<VehiculeData> filteredList = FXCollections.observableArrayList();
-        for (VehiculeData v : vehiculesList) {
-            if (v.getImmatriculation().toLowerCase().contains(query.toLowerCase())) {
-                filteredList.add(v);
-            }
+        // on cherche dans la BDD avec LIKE %query%
+        List<Vehicle> resultats = parkingService.getVehicleDAO().searchByPlate(query);
+        vehiculesList.clear();
+
+        for (Vehicle v : resultats) {
+            // on récupère le numéro de place depuis l'id
+            String spotNumber = getSpotNumber(v.getParkingSpotId());
+            vehiculesList.add(convertToVehiculeData(v, spotNumber));
         }
-        tableView.setItems(filteredList);
     }
 
     /**
-     * Actualise le tableau (recharge les données)
+     * Charge les véhicules actuellement garés depuis la BDD
+     * On utilise getCurrentlyParked() = WHERE exit_time IS NULL
      */
-    private void refreshTable() {
-        // TODO: recharger les données depuis la BDD ici
-        // vehiculesList.setAll(vehiculeDAO.getAllVehicules());
-        showInfoMessage("🔄 Tableau actualisé");
+    private void loadFromDatabase() {
+        List<Vehicle> vehiculesGares = parkingService.getVehicleDAO().getCurrentlyParked();
+        vehiculesList.clear();
+
+        for (Vehicle v : vehiculesGares) {
+            String spotNumber = getSpotNumber(v.getParkingSpotId());
+            vehiculesList.add(convertToVehiculeData(v, spotNumber));
+        }
     }
 
     /**
-     * Efface le formulaire
+     * Convertit un Vehicle (backend) en VehiculeData (pour le tableau)
      */
+    private VehiculeData convertToVehiculeData(Vehicle v, String spotNumber) {
+        String heureEntree = v.getEntryTime() != null
+                ? v.getEntryTime().format(DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm"))
+                : "-";
+        return new VehiculeData(
+                v.getId(),
+                v.getPlateNumber(),
+                v.getOwnerName(),
+                v.getVehicleType().name(),
+                spotNumber,
+                heureEntree
+        );
+    }
+
+    /**
+     * Récupère le numéro de place à partir de l'id
+     * (on a l'id dans Vehicle.parkingSpotId mais pas le numéro affiché genre "P01")
+     */
+    private String getSpotNumber(int spotId) {
+        if (spotId <= 0) return "-";
+        ParkingSpot spot = parkingService.getSpotDAO().getById(spotId);
+        return spot != null ? spot.getSpotNumber() : "?";
+    }
+
+    /**
+     * Met à jour le compteur en haut
+     */
+    private void updateStats() {
+        int gares = parkingService.getVehicleDAO().getCurrentlyParked().size();
+        int libres = parkingService.getSpotDAO().getAvailableSpotsCount();
+        statsLabel.setText("🚗 Véhicules garés : " + gares + "  |  🅿️ Places libres : " + libres);
+    }
+
     private void clearForm() {
-        immatriculationField.clear();
-        marqueField.clear();
-        modeleField.clear();
-        couleurField.clear();
+        plaqueField.clear();
+        proprietaireField.clear();
         typeComboBox.setValue(null);
-        placeField.clear();
     }
 
-    /**
-     * Retour au dashboard
-     */
     private void backToDashboard() {
-        new DashboardView(stage, "admin"); // TODO: Passer le vrai username
+        // on utilise le SessionManager pour avoir le vrai username
+        new DashboardView(stage, SessionManager.getInstance().getNomConnecte());
     }
+
+    private void showSuccessMessage(String msg) { messageLabel.setText(msg); messageLabel.setTextFill(Color.GREEN); }
+    private void showErrorMessage(String msg)   { messageLabel.setText(msg); messageLabel.setTextFill(Color.RED); }
+    private void showInfoMessage(String msg)    { messageLabel.setText(msg); messageLabel.setTextFill(Color.BLUE); }
 
     /**
-     * Charge des données de test
-     *   remplacera ça par de vraies données de la BDD
-     */
-    private void loadSampleData() {
-        vehiculesList.add(new VehiculeData("AB-123-CD", "Toyota", "Corolla", "Bleu", "Voiture", "A12", "10/02/2026 08:30"));
-        vehiculesList.add(new VehiculeData("XY-456-ZT", "Honda", "Civic", "Rouge", "Voiture", "B05", "10/02/2026 09:15"));
-        vehiculesList.add(new VehiculeData("MN-789-OP", "Yamaha", "MT-07", "Noir", "Moto", "M03", "10/02/2026 10:00"));
-    }
-
-    // === MÉTHODES D'AFFICHAGE DES MESSAGES ===
-
-    private void showSuccessMessage(String msg) {
-        messageLabel.setText(msg);
-        messageLabel.setTextFill(Color.GREEN);
-    }
-
-    private void showErrorMessage(String msg) {
-        messageLabel.setText(msg);
-        messageLabel.setTextFill(Color.RED);
-    }
-
-    private void showInfoMessage(String msg) {
-        messageLabel.setText(msg);
-        messageLabel.setTextFill(Color.BLUE);
-    }
-
-    /**
-     * Classe interne pour représenter les données d'un véhicule dans le tableau
-     *   utilisera sa propre classe Vehicule du package models
+     * Classe interne pour le TableView
+     * Contient un id (pour appeler sortirVehicule) et les champs affichés
      */
     public static class VehiculeData {
+        private int id; // id en BDD - nécessaire pour sortirVehicule(id)
         private String immatriculation;
-        private String marque;
-        private String modele;
-        private String couleur;
+        private String proprietaire;
         private String type;
         private String place;
         private String heureEntree;
 
-        public VehiculeData(String immatriculation, String marque, String modele,
-                            String couleur, String type, String place, String heureEntree) {
+        public VehiculeData(int id, String immatriculation, String proprietaire,
+                            String type, String place, String heureEntree) {
+            this.id = id;
             this.immatriculation = immatriculation;
-            this.marque = marque;
-            this.modele = modele;
-            this.couleur = couleur;
+            this.proprietaire = proprietaire;
             this.type = type;
             this.place = place;
             this.heureEntree = heureEntree;
         }
 
-        // Getters (nécessaires pour le TableView)
+        public int getId()               { return id; }
         public String getImmatriculation() { return immatriculation; }
-        public String getMarque() { return marque; }
-        public String getModele() { return modele; }
-        public String getCouleur() { return couleur; }
-        public String getType() { return type; }
-        public String getPlace() { return place; }
-        public String getHeureEntree() { return heureEntree; }
+        public String getProprietaire()  { return proprietaire; }
+        public String getType()          { return type; }
+        public String getPlace()         { return place; }
+        public String getHeureEntree()   { return heureEntree; }
     }
 }

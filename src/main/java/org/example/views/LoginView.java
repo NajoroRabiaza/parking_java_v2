@@ -15,32 +15,23 @@ import javafx.scene.text.FontWeight;
 import javafx.stage.Stage;
 
 /**
- * Écran de connexion (Login)
- * Permet à l'utilisateur de s'authentifier
+ * Écran de connexion
+ * Relié à UserDAO pour l'authentification réelle
+ * Après login réussi → ouvre DashboardView avec le vrai username
  */
 public class LoginView {
 
     private Stage stage;
-
-    // Composants de l'interface
     private TextField usernameField;
     private PasswordField passwordField;
     private Label messageLabel;
 
-    /**
-     * Constructeur
-     * @param stage La fenêtre principale
-     */
     public LoginView(Stage stage) {
         this.stage = stage;
         initializeUI();
     }
 
-    /**
-     * Initialise l'interface graphique
-     */
     private void initializeUI() {
-        // Titre
         Label titleLabel = new Label("Gestion de Parking");
         titleLabel.setFont(Font.font("Arial", FontWeight.BOLD, 28));
         titleLabel.setTextFill(Color.DARKBLUE);
@@ -49,96 +40,77 @@ public class LoginView {
         subtitleLabel.setFont(Font.font("Arial", FontWeight.NORMAL, 16));
         subtitleLabel.setTextFill(Color.GRAY);
 
-        // Champ Username
         Label usernameLabel = new Label("Nom d'utilisateur :");
         usernameField = new TextField();
         usernameField.setPromptText("Entrez votre nom d'utilisateur");
         usernameField.setMaxWidth(300);
 
-        // Champ Password
         Label passwordLabel = new Label("Mot de passe :");
         passwordField = new PasswordField();
         passwordField.setPromptText("Entrez votre mot de passe");
         passwordField.setMaxWidth(300);
 
-        // Message d'erreur/succès
         messageLabel = new Label();
         messageLabel.setFont(Font.font("Arial", FontWeight.NORMAL, 12));
 
-        // Bouton Connexion
         Button loginButton = new Button("Se connecter");
         loginButton.setStyle("-fx-background-color: #4CAF50; -fx-text-fill: white; -fx-font-size: 14px;");
         loginButton.setPrefWidth(150);
         loginButton.setOnAction(e -> handleLogin());
 
-        // Permettre la connexion avec la touche Entrée
+        // on peut aussi appuyer sur Entrée dans le champ mot de passe
         passwordField.setOnAction(e -> handleLogin());
 
-        // Layout principal
         VBox layout = new VBox(15);
         layout.setAlignment(Pos.CENTER);
         layout.setPadding(new Insets(50));
         layout.getChildren().addAll(
-                titleLabel,
-                subtitleLabel,
-                usernameLabel,
-                usernameField,
-                passwordLabel,
-                passwordField,
-                messageLabel,
-                loginButton
+                titleLabel, subtitleLabel,
+                usernameLabel, usernameField,
+                passwordLabel, passwordField,
+                messageLabel, loginButton
         );
 
-        // Créer la scène
         Scene scene = new Scene(layout, 500, 450);
         stage.setScene(scene);
         stage.setTitle("Gestion de Parking - Connexion");
         stage.show();
     }
 
-    /**
-     * Gère la tentative de connexion
-     * Valide les champs et authentifie l'utilisateur
-     */
     private void handleLogin() {
-        // Recuperer les valeurs des champs
         String username = usernameField.getText().trim();
         String password = passwordField.getText().trim();
 
-        // Validation : vérifier que les champs ne sont pas vides
+        // validations de saisie
         if (username.isEmpty() || password.isEmpty()) {
             showErrorMessage("Veuillez remplir tous les champs !");
             return;
         }
-
-        // Validation : longueur minimale
         if (username.length() < 3) {
             showErrorMessage("Le nom d'utilisateur doit contenir au moins 3 caractères !");
             return;
         }
-
         if (password.length() < 4) {
             showErrorMessage("Le mot de passe doit contenir au moins 4 caractères !");
             return;
         }
 
-        // authenticate retourne un User ou null maintenant
+        // authenticate() retourne un User si ok, null si mauvais mdp
         UserDAO userDAO = new UserDAO();
         User connectedUser = userDAO.authenticate(username, password);
 
         if (connectedUser != null) {
-
-            // on sauvegarde l'utilisateur connecte dans le SessionManager
+            // on sauvegarde l'utilisateur dans le SessionManager
             SessionManager.getInstance().connecter(connectedUser);
 
             showSuccessMessage("Connexion réussie ! Bienvenue " + SessionManager.getInstance().getNomConnecte());
-            System.out.println("Rôle de l'utilisateur connecté : " + connectedUser.getRole());
+            System.out.println("Rôle : " + connectedUser.getRole());
 
-            // Attendre 1 seconde puis ouvrir le Dashboard
+            // on attend 1 seconde puis on ouvre le dashboard
             new Thread(() -> {
                 try {
                     Thread.sleep(1000);
-                    // Ouvrir le Dashboard
+                    // on passe le vrai username au Dashboard
                     Platform.runLater(() -> new DashboardView(stage, username));
                 } catch (InterruptedException e) {
                     e.printStackTrace();
@@ -155,10 +127,6 @@ public class LoginView {
         messageLabel.setTextFill(Color.RED);
     }
 
-    /**
-     * Affiche un message de succès en vert
-     * @param message Le message à afficher
-     */
     private void showSuccessMessage(String message) {
         messageLabel.setText(message);
         messageLabel.setTextFill(Color.GREEN);
