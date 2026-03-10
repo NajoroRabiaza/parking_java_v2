@@ -76,7 +76,7 @@ public class PlaceView {
         VBox header = new VBox(8);
         header.setPadding(new Insets(0, 0, 15, 0));
 
-        Label titleLabel = new Label("🅿️ Gestion des Places de Parking");
+        Label titleLabel = new Label("Gestion des Places de Parking");
         titleLabel.setFont(Font.font("Arial", FontWeight.BOLD, 28));
         titleLabel.setTextFill(Color.DARKGREEN);
 
@@ -120,19 +120,19 @@ public class PlaceView {
         typeComboBox.setPromptText("Sélectionner un type");
         typeComboBox.setPrefWidth(270);
 
-        Label infoAdmin = new Label("ℹ️ Suppression : uniquement si la place est libre");
+        Label infoAdmin = new Label("Suppression : uniquement si la place est libre");
         infoAdmin.setFont(Font.font("Arial", 10));
         infoAdmin.setTextFill(Color.GRAY);
         infoAdmin.setWrapText(true);
 
         HBox buttonBox = new HBox(10);
 
-        Button btnAdd = new Button("➕ Ajouter");
+        Button btnAdd = new Button("Ajouter");
         btnAdd.setStyle("-fx-background-color: #4CAF50; -fx-text-fill: white; -fx-font-weight: bold;");
         btnAdd.setPrefWidth(120);
         btnAdd.setOnAction(e -> addPlace());
 
-        Button btnClear = new Button("🔄 Effacer");
+        Button btnClear = new Button("Effacer");
         btnClear.setStyle("-fx-background-color: #FF9800; -fx-text-fill: white;");
         btnClear.setPrefWidth(120);
         btnClear.setOnAction(e -> clearForm());
@@ -162,7 +162,7 @@ public class PlaceView {
         HBox searchBox = new HBox(15);
         searchBox.setAlignment(Pos.CENTER_LEFT);
 
-        Label lblSearch = new Label("🔍 Rechercher :");
+        Label lblSearch = new Label("Rechercher :");
         searchField = new TextField();
         searchField.setPromptText("Numéro de place...");
         searchField.setPrefWidth(180);
@@ -215,11 +215,11 @@ public class PlaceView {
         // boutons d'action
         HBox actionButtons = new HBox(10);
 
-        Button btnDelete = new Button("🗑️ Supprimer");
+        Button btnDelete = new Button("Supprimer");
         btnDelete.setStyle("-fx-background-color: #F44336; -fx-text-fill: white;");
         btnDelete.setOnAction(e -> deletePlace());
 
-        Button btnToggle = new Button("🔄 Changer statut");
+        Button btnToggle = new Button("Changer statut");
         btnToggle.setStyle("-fx-background-color: #FF9800; -fx-text-fill: white;");
         btnToggle.setOnAction(e -> toggleStatut());
 
@@ -228,7 +228,7 @@ public class PlaceView {
         btnRefresh.setOnAction(e -> {
             loadFromDatabase();
             updateStats();
-            showInfoMessage("🔄 Liste rechargée depuis la BDD");
+            showInfoMessage("Liste rechargée depuis la BDD");
         });
 
         actionButtons.getChildren().addAll(btnDelete, btnToggle, btnRefresh);
@@ -248,14 +248,14 @@ public class PlaceView {
         String type = typeComboBox.getValue();
 
         if (numero.isEmpty() || type == null) {
-            showErrorMessage("❌ Veuillez remplir tous les champs (*)");
+            showErrorMessage("Veuillez remplir tous les champs (*)");
             return;
         }
 
         // vérifier que le numéro n'existe pas déjà dans notre liste
         for (PlaceData p : placesList) {
             if (p.getNumero().equals(numero)) {
-                showErrorMessage("❌ La place " + numero + " existe déjà !");
+                showErrorMessage("La place " + numero + " existe déjà !");
                 return;
             }
         }
@@ -266,12 +266,12 @@ public class PlaceView {
         boolean succes = spotDAO.add(newSpot);
 
         if (succes) {
-            showSuccessMessage("✅ Place " + numero + " ajoutée avec succès !");
+            showSuccessMessage("Place " + numero + " ajoutée avec succès !");
             clearForm();
             loadFromDatabase();
             updateStats();
         } else {
-            showErrorMessage("❌ Erreur lors de l'ajout. Numéro déjà existant ?");
+            showErrorMessage("Erreur lors de l'ajout. Numéro déjà existant ?");
         }
     }
 
@@ -283,13 +283,13 @@ public class PlaceView {
         PlaceData selected = tableView.getSelectionModel().getSelectedItem();
 
         if (selected == null) {
-            showErrorMessage("❌ Veuillez sélectionner une place à supprimer");
+            showErrorMessage("Veuillez sélectionner une place à supprimer");
             return;
         }
 
         // sécurité : on ne supprime pas une place occupée
         if (selected.getStatut().equals("Occupé")) {
-            showErrorMessage("❌ Impossible de supprimer une place occupée ! Faites d'abord sortir le véhicule.");
+            showErrorMessage("Impossible de supprimer une place occupée ! Faites d'abord sortir le véhicule.");
             return;
         }
 
@@ -301,11 +301,11 @@ public class PlaceView {
         if (alert.showAndWait().get() == ButtonType.OK) {
             boolean succes = spotDAO.delete(selected.getId());
             if (succes) {
-                showSuccessMessage("✅ Place " + selected.getNumero() + " supprimée");
+                showSuccessMessage("Place " + selected.getNumero() + " supprimée");
                 loadFromDatabase();
                 updateStats();
             } else {
-                showErrorMessage("❌ Erreur lors de la suppression");
+                showErrorMessage("Erreur lors de la suppression");
             }
         }
     }
@@ -318,14 +318,14 @@ public class PlaceView {
         PlaceData selected = tableView.getSelectionModel().getSelectedItem();
 
         if (selected == null) {
-            showErrorMessage("❌ Veuillez sélectionner une place");
+            showErrorMessage("Veuillez sélectionner une place");
             return;
         }
 
         // on récupère l'objet depuis la BDD pour avoir les vraies données
         ParkingSpot spot = spotDAO.getById(selected.getId());
         if (spot == null) {
-            showErrorMessage("❌ Place introuvable en BDD");
+            showErrorMessage("Place introuvable en BDD");
             return;
         }
 
@@ -344,7 +344,7 @@ public class PlaceView {
                 spotDAO.update(spot);
                 loadFromDatabase();
                 updateStats();
-                showSuccessMessage("✅ Statut de " + spot.getSpotNumber() + " → " + nouveauStatut);
+                showSuccessMessage("Statut de " + spot.getSpotNumber() + " → " + nouveauStatut);
             }
         });
     }
@@ -392,7 +392,7 @@ public class PlaceView {
         int occupees = total - libres;
         double taux = total > 0 ? (occupees * 100.0 / total) : 0;
         statsLabel.setText(String.format(
-                "📊 Total : %d places  |  🟢 Libres : %d  |  🔴 Occupées : %d  |  Taux d'occupation : %.1f%%",
+                " Total : %d places  |  🟢 Libres : %d  |   Occupées : %d  |  Taux d'occupation : %.1f%%",
                 total, libres, occupees, taux
         ));
     }

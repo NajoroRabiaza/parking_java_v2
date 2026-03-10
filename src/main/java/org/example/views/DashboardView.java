@@ -50,7 +50,7 @@ public class DashboardView {
         header.setAlignment(Pos.CENTER);
         header.setPadding(new Insets(0, 0, 15, 0));
 
-        Label titleLabel = new Label("🅿️ PARKING MASTER");
+        Label titleLabel = new Label("PARKING MASTER");
         titleLabel.setFont(Font.font("Arial", FontWeight.BOLD, 36));
         titleLabel.setStyle(
                 "-fx-text-fill: linear-gradient(to right, #667eea, #764ba2);" +
@@ -102,9 +102,9 @@ public class DashboardView {
         // couleur du taux selon l'occupation
         String tauxCouleur = taux < 50 ? "#27ae60" : (taux < 80 ? "#e67e22" : "#e74c3c");
 
-        VBox stat1 = createStatBox(String.valueOf(libres), "Places Libres", "#27ae60", "🅿️");
-        VBox stat2 = createStatBox(String.valueOf(vehiculesGares), "Véhicules Garés", "#3498db", "🚗");
-        VBox stat3 = createStatBox(taux + "%", "Occupation", tauxCouleur, "📊");
+        VBox stat1 = createStatBox(String.valueOf(libres), "Places Libres", "#27ae60");
+        VBox stat2 = createStatBox(String.valueOf(vehiculesGares), "Véhicules Garés", "#3498db");
+        VBox stat3 = createStatBox(taux + "%", "Occupation", tauxCouleur,);
 
         statsBox.getChildren().addAll(stat1, stat2, stat3);
         return statsBox;
@@ -150,10 +150,10 @@ public class DashboardView {
         grid.setVgap(20);
         grid.setPadding(new Insets(10));
 
-        VBox card1 = createMenuCard("🚗", "Gestion des Véhicules", "Enregistrer entrées et sorties", "#3498db", () -> new VehiculeView(stage));
-        VBox card2 = createMenuCard("🅿️", "Gestion des Places", "Gérer les places de parking", "#27ae60", () -> new PlaceView(stage));
-        VBox card3 = createMenuCard("👤", "Gestion des Clients", "Gérer les clients et abonnements", "#e67e22", () -> new ClientView(stage));
-        VBox card4 = createMenuCard("📊", "Statistiques", "Voir les rapports détaillés", "#9b59b6", () -> new StatsView(stage));
+        VBox card1 = createMenuCard("Gestion des Véhicules", "Enregistrer entrées et sorties", "#3498db", () -> new VehiculeView(stage));
+        VBox card2 = createMenuCard("Gestion des Places", "Gérer les places de parking", "#27ae60", () -> new PlaceView(stage));
+        VBox card3 = createMenuCard("Gestion des Clients", "Gérer les clients et abonnements", "#e67e22", () -> new ClientView(stage));
+        VBox card4 = createMenuCard("Statistiques", "Voir les rapports détaillés", "#9b59b6", () -> new StatsView(stage));
 
         grid.add(card1, 0, 0);
         grid.add(card2, 1, 0);
