@@ -301,23 +301,23 @@ public class PlaceView {
 
         // VALIDATION
         if (numero.isEmpty() || etage == null || type == null || statut == null) {
-            showErrorMessage("❌ Veuillez remplir tous les champs obligatoires (*)");
+            showErrorMessage("   Veuillez remplir tous les champs obligatoires (*)");
             return;
         }
 
         // Vérifier si le numéro existe déjà
         for (PlaceData p : placesList) {
             if (p.getNumero().equals(numero)) {
-                showErrorMessage("❌ Cette place existe déjà !");
+                showErrorMessage("   Cette place existe déjà !");
                 return;
             }
         }
 
-        // TODO: TON BINÔME ajoutera l'appel DAO ici
+        // TODO: ajouter l'appel DAO ici
         // placeDAO.ajouterPlace(new Place(numero, etage, type, statut));
 
         placesList.add(new PlaceData(numero, etage, type, statut));
-        showSuccessMessage("✅ Place ajoutée avec succès !");
+        showSuccessMessage("   Place ajoutée avec succès !");
         clearForm();
         updateStats();
     }
@@ -329,7 +329,7 @@ public class PlaceView {
         PlaceData selected = tableView.getSelectionModel().getSelectedItem();
 
         if (selected == null) {
-            showErrorMessage("❌ Veuillez sélectionner une place à modifier");
+            showErrorMessage("   Veuillez sélectionner une place à modifier");
             return;
         }
 
@@ -349,7 +349,7 @@ public class PlaceView {
         PlaceData selected = tableView.getSelectionModel().getSelectedItem();
 
         if (selected == null) {
-            showErrorMessage("❌ Veuillez sélectionner une place à supprimer");
+            showErrorMessage("   Veuillez sélectionner une place à supprimer");
             return;
         }
 
@@ -360,9 +360,9 @@ public class PlaceView {
         alert.setContentText("Voulez-vous vraiment supprimer la place " + selected.getNumero() + " ?");
 
         if (alert.showAndWait().get() == ButtonType.OK) {
-            // TODO: TON BINÔME ajoutera l'appel DAO
+            // TODO: ajouter l'appel DAO
             placesList.remove(selected);
-            showSuccessMessage("✅ Place supprimée");
+            showSuccessMessage("   Place supprimée");
             updateStats();
         }
     }
@@ -374,7 +374,7 @@ public class PlaceView {
         PlaceData selected = tableView.getSelectionModel().getSelectedItem();
 
         if (selected == null) {
-            showErrorMessage("❌ Veuillez sélectionner une place");
+            showErrorMessage("   Veuillez sélectionner une place");
             return;
         }
 
@@ -386,11 +386,11 @@ public class PlaceView {
         dialog.setContentText("Nouveau statut :");
 
         dialog.showAndWait().ifPresent(newStatut -> {
-            // TODO: TON BINÔME mettra à jour en BDD
+            // TODO: mettre à jour en BDD
             selected.setStatut(newStatut);
             tableView.refresh();
             updateStats();
-            showSuccessMessage("✅ Statut modifié : " + newStatut);
+            showSuccessMessage("   Statut modifié : " + newStatut);
         });
     }
 
@@ -461,7 +461,7 @@ public class PlaceView {
      * Actualise le tableau
      */
     private void refreshTable() {
-        // TODO: TON BINÔME rechargera depuis BDD
+        // TODO: recharger depuis BDD
         updateStats();
         showInfoMessage("🔄 Tableau actualisé");
     }

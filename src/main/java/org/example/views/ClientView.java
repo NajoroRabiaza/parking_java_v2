@@ -380,37 +380,37 @@ public class ClientView {
 
         // VALIDATION
         if (nom.isEmpty() || prenom.isEmpty() || telephone.isEmpty() || type == null) {
-            showErrorMessage("❌ Veuillez remplir tous les champs obligatoires (*)");
+            showErrorMessage("   Veuillez remplir tous les champs obligatoires (*)");
             return;
         }
 
         // Validation téléphone (simple)
         if (telephone.length() < 10) {
-            showErrorMessage("❌ Le numéro de téléphone doit contenir au moins 10 chiffres");
+            showErrorMessage("   Le numéro de téléphone doit contenir au moins 10 chiffres");
             return;
         }
 
         // Validation email (simple)
         if (!email.isEmpty() && !email.contains("@")) {
-            showErrorMessage("❌ L'email n'est pas valide");
+            showErrorMessage("   L'email n'est pas valide");
             return;
         }
 
         // Vérifier si le téléphone existe déjà
         for (ClientData c : clientsList) {
             if (c.getTelephone().equals(telephone)) {
-                showErrorMessage("❌ Un client avec ce numéro de téléphone existe déjà !");
+                showErrorMessage("   Un client avec ce numéro de téléphone existe déjà !");
                 return;
             }
         }
 
-        // TODO: TON BINÔME ajoutera l'appel DAO
+        // TODO: ajouter l'appel DAO
         // clientDAO.ajouterClient(new Client(...));
 
         String dateFinStr = dateFin != null ? dateFin.format(DateTimeFormatter.ofPattern("dd/MM/yyyy")) : "-";
         clientsList.add(new ClientData(nom, prenom, telephone, email, type, numero, dateFinStr));
 
-        showSuccessMessage("✅ Client ajouté avec succès !");
+        showSuccessMessage("   Client ajouté avec succès !");
         clearForm();
         updateStats();
     }
@@ -422,7 +422,7 @@ public class ClientView {
         ClientData selected = tableView.getSelectionModel().getSelectedItem();
 
         if (selected == null) {
-            showErrorMessage("❌ Veuillez sélectionner un client à modifier");
+            showErrorMessage("   Veuillez sélectionner un client à modifier");
             return;
         }
 
@@ -451,7 +451,7 @@ public class ClientView {
         ClientData selected = tableView.getSelectionModel().getSelectedItem();
 
         if (selected == null) {
-            showErrorMessage("❌ Veuillez sélectionner un client à supprimer");
+            showErrorMessage("   Veuillez sélectionner un client à supprimer");
             return;
         }
 
@@ -461,9 +461,9 @@ public class ClientView {
         alert.setContentText("Voulez-vous vraiment supprimer " + selected.getPrenom() + " " + selected.getNom() + " ?");
 
         if (alert.showAndWait().get() == ButtonType.OK) {
-            // TODO: TON BINÔME ajoutera l'appel DAO
+            // TODO: ajouter l'appel DAO
             clientsList.remove(selected);
-            showSuccessMessage("✅ Client supprimé");
+            showSuccessMessage("   Client supprimé");
             updateStats();
         }
     }
@@ -475,12 +475,12 @@ public class ClientView {
         ClientData selected = tableView.getSelectionModel().getSelectedItem();
 
         if (selected == null) {
-            showErrorMessage("❌ Veuillez sélectionner un client");
+            showErrorMessage("   Veuillez sélectionner un client");
             return;
         }
 
         if (selected.getTypeAbonnement().equals("Occasionnel")) {
-            showErrorMessage("❌ Les clients occasionnels n'ont pas d'abonnement à renouveler");
+            showErrorMessage("   Les clients occasionnels n'ont pas d'abonnement à renouveler");
             return;
         }
 
@@ -498,10 +498,10 @@ public class ClientView {
         alert.setContentText("Nouvelle date de fin : " + nouvelleDateFin.format(DateTimeFormatter.ofPattern("dd/MM/yyyy")));
 
         if (alert.showAndWait().get() == ButtonType.OK) {
-            // TODO: TON BINÔME mettra à jour en BDD
+            // TODO: mettre à jour en BDD
             selected.setDateFin(nouvelleDateFin.format(DateTimeFormatter.ofPattern("dd/MM/yyyy")));
             tableView.refresh();
-            showSuccessMessage("✅ Abonnement renouvelé jusqu'au " + nouvelleDateFin.format(DateTimeFormatter.ofPattern("dd/MM/yyyy")));
+            showSuccessMessage("   Abonnement renouvelé jusqu'au " + nouvelleDateFin.format(DateTimeFormatter.ofPattern("dd/MM/yyyy")));
         }
     }
 
@@ -583,7 +583,7 @@ public class ClientView {
      * Actualise le tableau
      */
     private void refreshTable() {
-        // TODO: TON BINÔME rechargera depuis BDD
+        // TODO: recharger depuis BDD
         updateStats();
         showInfoMessage("🔄 Tableau actualisé");
     }

@@ -236,11 +236,11 @@ public class StatsView {
 
     /**
      * Charge les statistiques
-     * TON BINÔME récupérera les vraies données depuis la BDD
+     *   récupérera les vraies données depuis la BDD
      */
     private void loadStatistics() {
         // DONNÉES DE TEST (simulation)
-        // Ton binôme remplacera par de vraies requêtes SQL
+        //   remplacera par de vraies requêtes SQL
 
         // Places
         int totalPlaces = 50;

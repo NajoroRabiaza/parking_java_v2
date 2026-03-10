@@ -45,7 +45,7 @@ public class VehiculeView {
         this.stage = stage;
         this.vehiculesList = FXCollections.observableArrayList();
         initializeUI();
-        loadSampleData(); // Données de test (ton binôme remplacera par vraies données BDD)
+        loadSampleData(); // Données de test (  remplacera par vraies données BDD)
     }
 
     /**
@@ -277,32 +277,32 @@ public class VehiculeView {
 
         // VALIDATION DES CHAMPS
         if (immat.isEmpty() || marque.isEmpty() || type == null) {
-            showErrorMessage("❌ Veuillez remplir tous les champs obligatoires (*)");
+            showErrorMessage("   Veuillez remplir tous les champs obligatoires (*)");
             return;
         }
 
         // Validation format immatriculation (exemple simple)
         if (immat.length() < 5) {
-            showErrorMessage("❌ L'immatriculation doit contenir au moins 5 caractères");
+            showErrorMessage("   L'immatriculation doit contenir au moins 5 caractères");
             return;
         }
 
         // Vérifier si l'immatriculation existe déjà
         for (VehiculeData v : vehiculesList) {
             if (v.getImmatriculation().equalsIgnoreCase(immat)) {
-                showErrorMessage("❌ Cette immatriculation existe déjà !");
+                showErrorMessage("   Cette immatriculation existe déjà !");
                 return;
             }
         }
 
-        // TODO: TON BINÔME ajoutera ici l'appel à la méthode DAO pour sauvegarder en BDD
+        // TODO: ajouter ici l'appel à la méthode DAO pour sauvegarder en BDD
         // Exemple: vehiculeDAO.ajouterVehicule(new Vehicule(immat, marque, modele, couleur, type, place));
 
         // Pour l'instant, on ajoute juste dans la liste (données temporaires)
         String heureEntree = java.time.LocalDateTime.now().format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm"));
         vehiculesList.add(new VehiculeData(immat, marque, modele, couleur, type, place, heureEntree));
 
-        showSuccessMessage("✅ Véhicule ajouté avec succès !");
+        showSuccessMessage("   Véhicule ajouté avec succès !");
         clearForm();
     }
 
@@ -313,7 +313,7 @@ public class VehiculeView {
         VehiculeData selected = tableView.getSelectionModel().getSelectedItem();
 
         if (selected == null) {
-            showErrorMessage("❌ Veuillez sélectionner un véhicule à modifier");
+            showErrorMessage("   Veuillez sélectionner un véhicule à modifier");
             return;
         }
 
@@ -325,8 +325,8 @@ public class VehiculeView {
         typeComboBox.setValue(selected.getType());
         placeField.setText(selected.getPlace());
 
-        // TODO: TON BINÔME ajoutera la logique de modification en BDD
-        showInfoMessage("ℹ️ Modifiez les champs et cliquez sur 'Ajouter' pour sauvegarder");
+        // TODO: ajouter la logique de modification en BDD
+        showInfoMessage("ℹ Modifiez les champs et cliquez sur 'Ajouter' pour sauvegarder");
     }
 
     /**
@@ -336,7 +336,7 @@ public class VehiculeView {
         VehiculeData selected = tableView.getSelectionModel().getSelectedItem();
 
         if (selected == null) {
-            showErrorMessage("❌ Veuillez sélectionner un véhicule à supprimer");
+            showErrorMessage("   Veuillez sélectionner un véhicule à supprimer");
             return;
         }
 
@@ -347,11 +347,11 @@ public class VehiculeView {
         alert.setContentText("Voulez-vous vraiment enregistrer la sortie du véhicule " + selected.getImmatriculation() + " ?");
 
         if (alert.showAndWait().get() == ButtonType.OK) {
-            // TODO: TON BINÔME ajoutera ici l'appel à la méthode DAO pour supprimer de la BDD
+            // TODO: ajouter ici l'appel à la méthode DAO pour supprimer de la BDD
             // Exemple: vehiculeDAO.supprimerVehicule(selected.getId());
 
             vehiculesList.remove(selected);
-            showSuccessMessage("✅ Véhicule supprimé (sortie enregistrée)");
+            showSuccessMessage("   Véhicule supprimé (sortie enregistrée)");
         }
     }
 
@@ -377,7 +377,7 @@ public class VehiculeView {
      * Actualise le tableau (recharge les données)
      */
     private void refreshTable() {
-        // TODO: TON BINÔME rechargera les données depuis la BDD ici
+        // TODO: recharger les données depuis la BDD ici
         // vehiculesList.setAll(vehiculeDAO.getAllVehicules());
         showInfoMessage("🔄 Tableau actualisé");
     }
@@ -403,7 +403,7 @@ public class VehiculeView {
 
     /**
      * Charge des données de test
-     * TON BINÔME remplacera ça par de vraies données de la BDD
+     *   remplacera ça par de vraies données de la BDD
      */
     private void loadSampleData() {
         vehiculesList.add(new VehiculeData("AB-123-CD", "Toyota", "Corolla", "Bleu", "Voiture", "A12", "10/02/2026 08:30"));
@@ -430,7 +430,7 @@ public class VehiculeView {
 
     /**
      * Classe interne pour représenter les données d'un véhicule dans le tableau
-     * TON BINÔME utilisera sa propre classe Vehicule du package models
+     *   utilisera sa propre classe Vehicule du package models
      */
     public static class VehiculeData {
         private String immatriculation;
