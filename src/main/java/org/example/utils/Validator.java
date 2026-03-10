@@ -11,15 +11,15 @@ public class Validator {
     // le username doit avoir au moins 3 caracteres et pas d'espaces
     public static boolean validerUsername(String username) {
         if (username == null || username.trim().isEmpty()) {
-            System.out.println("❌ Username vide !");
+            System.out.println("Username vide !");
             return false;
         }
         if (username.length() < 3) {
-            System.out.println("❌ Username trop court (minimum 3 caractères) !");
+            System.out.println("Username trop court (minimum 3 caractères) !");
             return false;
         }
         if (username.contains(" ")) {
-            System.out.println("❌ Username ne doit pas contenir d'espaces !");
+            System.out.println("Username ne doit pas contenir d'espaces !");
             return false;
         }
         return true;
@@ -28,11 +28,11 @@ public class Validator {
     // le mot de passe doit avoir au moins 4 caracteres
     public static boolean validerPassword(String password) {
         if (password == null || password.trim().isEmpty()) {
-            System.out.println("❌ Mot de passe vide !");
+            System.out.println("Mot de passe vide !");
             return false;
         }
         if (password.length() < 4) {
-            System.out.println("❌ Mot de passe trop court (minimum 4 caractères) !");
+            System.out.println("Mot de passe trop court (minimum 4 caractères) !");
             return false;
         }
         return true;
@@ -44,11 +44,11 @@ public class Validator {
     // exemple valide : "1234 TAO", "ABC 123"
     public static boolean validerPlaque(String plaque) {
         if (plaque == null || plaque.trim().isEmpty()) {
-            System.out.println("❌ Plaque vide !");
+            System.out.println("Plaque vide !");
             return false;
         }
         if (plaque.length() < 4) {
-            System.out.println("❌ Plaque trop courte !");
+            System.out.println("Plaque trop courte !");
             return false;
         }
         // on verifie que la plaque contient au moins un chiffre et une lettre
@@ -59,7 +59,7 @@ public class Validator {
             if (Character.isLetter(c)) aUneLettre = true;
         }
         if (!aUnChiffre || !aUneLettre) {
-            System.out.println("❌ Plaque invalide ! Elle doit contenir des lettres et des chiffres.");
+            System.out.println("Plaque invalide ! Elle doit contenir des lettres et des chiffres.");
             return false;
         }
         return true;
@@ -68,11 +68,11 @@ public class Validator {
     // le nom du proprietaire doit pas etre vide
     public static boolean validerNomProprietaire(String nom) {
         if (nom == null || nom.trim().isEmpty()) {
-            System.out.println("❌ Nom du propriétaire vide !");
+            System.out.println("Nom du propriétaire vide !");
             return false;
         }
         if (nom.length() < 2) {
-            System.out.println("❌ Nom trop court !");
+            System.out.println("Nom trop court !");
             return false;
         }
         return true;
@@ -84,11 +84,11 @@ public class Validator {
     // exemple valide : "P01", "A12"
     public static boolean validerNumeroPlace(String numero) {
         if (numero == null || numero.trim().isEmpty()) {
-            System.out.println("❌ Numéro de place vide !");
+            System.out.println("Numéro de place vide !");
             return false;
         }
         if (numero.length() < 2) {
-            System.out.println("❌ Numéro de place trop court !");
+            System.out.println("Numéro de place trop court !");
             return false;
         }
         return true;
