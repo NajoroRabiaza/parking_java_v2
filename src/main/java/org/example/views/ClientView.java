@@ -487,6 +487,7 @@ public class ClientView {
     private void backToDashboard() {
         new DashboardView(stage, SessionManager.getInstance().getNomConnecte());
     }
+    
 
     private void showSuccessMessage(String msg) { messageLabel.setText(msg); messageLabel.setTextFill(Color.GREEN); }
     private void showErrorMessage(String msg)   { messageLabel.setText(msg); messageLabel.setTextFill(Color.RED); }
