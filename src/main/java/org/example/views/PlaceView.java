@@ -20,14 +20,14 @@ import java.util.List;
 
 /**
  * Interface de gestion des places de parking
- * Reliée à ParkingSpotDAO pour les vraies opérations BDD
+ * Reliee a ParkingSpotDAO pour les vraies operations BDD
  * Types de places : NORMAL, HANDICAPE, ELECTRIQUE (matches SpotType enum)
  */
 public class PlaceView {
 
     private Stage stage;
 
-    // le DAO qui accède à la table parking_spots
+    // le DAO qui accede a la table parking_spots
     private ParkingSpotDAO spotDAO;
 
     // champs du formulaire
@@ -48,7 +48,6 @@ public class PlaceView {
         this.placesList = FXCollections.observableArrayList();
         this.spotDAO = new ParkingSpotDAO();
         initializeUI();
-        // chargement des vraies places depuis la BDD
         loadFromDatabase();
         updateStats();
     }
@@ -80,7 +79,7 @@ public class PlaceView {
         titleLabel.setFont(Font.font("Arial", FontWeight.BOLD, 28));
         titleLabel.setTextFill(Color.DARKGREEN);
 
-        Button btnBack = new Button("← Retour au Dashboard");
+        Button btnBack = new Button("<- Retour au Dashboard");
         btnBack.setStyle("-fx-background-color: #757575; -fx-text-fill: white;");
         btnBack.setOnAction(e -> backToDashboard());
 
@@ -108,8 +107,30 @@ public class PlaceView {
         Label formTitle = new Label("Ajouter une place");
         formTitle.setFont(Font.font("Arial", FontWeight.BOLD, 18));
 
-        // numéro de place - ex: P01, A12
-        Label lblNumero = new Label("Numéro de place * :");
+        // legende des couleurs de types
+        Label legendeTitle = new Label("Types de places :");
+        legendeTitle.setFont(Font.font("Arial", FontWeight.BOLD, 12));
+
+        HBox legendeNormal = new HBox(8);
+        legendeNormal.setAlignment(Pos.CENTER_LEFT);
+        Label carreNormal = new Label("   ");
+        carreNormal.setStyle("-fx-background-color: #E0E0E0; -fx-background-radius: 3;");
+        legendeNormal.getChildren().addAll(carreNormal, new Label("NORMAL"));
+
+        HBox legendeHandicap = new HBox(8);
+        legendeHandicap.setAlignment(Pos.CENTER_LEFT);
+        Label carreHandicap = new Label("   ");
+        carreHandicap.setStyle("-fx-background-color: #BBDEFB; -fx-background-radius: 3;");
+        legendeHandicap.getChildren().addAll(carreHandicap, new Label("HANDICAPE"));
+
+        HBox legendeElec = new HBox(8);
+        legendeElec.setAlignment(Pos.CENTER_LEFT);
+        Label carreElec = new Label("   ");
+        carreElec.setStyle("-fx-background-color: #C8E6C9; -fx-background-radius: 3;");
+        legendeElec.getChildren().addAll(carreElec, new Label("ELECTRIQUE"));
+
+        // numero de place - ex: P01, A12
+        Label lblNumero = new Label("Numero de place * :");
         numeroField = new TextField();
         numeroField.setPromptText("Ex: P21, A05");
 
@@ -117,7 +138,7 @@ public class PlaceView {
         Label lblType = new Label("Type de place * :");
         typeComboBox = new ComboBox<>();
         typeComboBox.getItems().addAll("NORMAL", "HANDICAPE", "ELECTRIQUE");
-        typeComboBox.setPromptText("Sélectionner un type");
+        typeComboBox.setPromptText("Selectionner un type");
         typeComboBox.setPrefWidth(270);
 
         Label infoAdmin = new Label("Suppression : uniquement si la place est libre");
@@ -142,6 +163,8 @@ public class PlaceView {
         formBox.getChildren().addAll(
                 formTitle,
                 new Separator(),
+                legendeTitle, legendeNormal, legendeHandicap, legendeElec,
+                new Separator(),
                 lblNumero, numeroField,
                 lblType, typeComboBox,
                 infoAdmin,
@@ -164,13 +187,13 @@ public class PlaceView {
 
         Label lblSearch = new Label("Rechercher :");
         searchField = new TextField();
-        searchField.setPromptText("Numéro de place...");
+        searchField.setPromptText("Numero de place...");
         searchField.setPrefWidth(180);
         searchField.textProperty().addListener((obs, oldVal, newVal) -> searchPlace(newVal));
 
         Label lblFilter = new Label("Filtrer :");
         filterStatutComboBox = new ComboBox<>();
-        filterStatutComboBox.getItems().addAll("Tous", "Libre", "Occupé");
+        filterStatutComboBox.getItems().addAll("Tous", "Libre", "Occupe");
         filterStatutComboBox.setValue("Tous");
         filterStatutComboBox.setPrefWidth(120);
         filterStatutComboBox.setOnAction(e -> filterByStatut());
@@ -181,13 +204,40 @@ public class PlaceView {
         tableView = new TableView<>();
         tableView.setItems(placesList);
 
-        TableColumn<PlaceData, String> colNumero = new TableColumn<>("Numéro");
+        TableColumn<PlaceData, String> colNumero = new TableColumn<>("Numero");
         colNumero.setCellValueFactory(new PropertyValueFactory<>("numero"));
         colNumero.setPrefWidth(100);
 
+        // colonne Type avec couleur selon le type
+        // NORMAL = gris, HANDICAPE = bleu clair, ELECTRIQUE = vert clair
         TableColumn<PlaceData, String> colType = new TableColumn<>("Type");
         colType.setCellValueFactory(new PropertyValueFactory<>("type"));
         colType.setPrefWidth(140);
+        colType.setCellFactory(column -> new TableCell<PlaceData, String>() {
+            @Override
+            protected void updateItem(String item, boolean empty) {
+                super.updateItem(item, empty);
+                if (empty || item == null) {
+                    setText(null);
+                    setStyle("");
+                } else {
+                    setText(item);
+                    switch (item) {
+                        case "NORMAL":
+                            setStyle("-fx-background-color: #E0E0E0; -fx-text-fill: #424242; -fx-font-weight: bold;");
+                            break;
+                        case "HANDICAPE":
+                            setStyle("-fx-background-color: #BBDEFB; -fx-text-fill: #1565C0; -fx-font-weight: bold;");
+                            break;
+                        case "ELECTRIQUE":
+                            setStyle("-fx-background-color: #C8E6C9; -fx-text-fill: #2E7D32; -fx-font-weight: bold;");
+                            break;
+                        default:
+                            setStyle("");
+                    }
+                }
+            }
+        });
 
         // colonne statut avec couleur verte/rouge
         TableColumn<PlaceData, String> colStatut = new TableColumn<>("Statut");
@@ -223,12 +273,12 @@ public class PlaceView {
         btnToggle.setStyle("-fx-background-color: #FF9800; -fx-text-fill: white;");
         btnToggle.setOnAction(e -> toggleStatut());
 
-        Button btnRefresh = new Button("↻ Actualiser");
+        Button btnRefresh = new Button("Actualiser");
         btnRefresh.setStyle("-fx-background-color: #9E9E9E; -fx-text-fill: white;");
         btnRefresh.setOnAction(e -> {
             loadFromDatabase();
             updateStats();
-            showInfoMessage("Liste rechargée depuis la BDD");
+            showInfoMessage("Liste rechargee depuis la BDD");
         });
 
         actionButtons.getChildren().addAll(btnDelete, btnToggle, btnRefresh);
@@ -241,7 +291,7 @@ public class PlaceView {
 
     /**
      * Ajoute une nouvelle place en BDD
-     * Le numéro est converti en majuscules
+     * Le numero est converti en majuscules
      */
     private void addPlace() {
         String numero = numeroField.getText().trim().toUpperCase();
@@ -252,44 +302,40 @@ public class PlaceView {
             return;
         }
 
-        // vérifier que le numéro n'existe pas déjà dans notre liste
         for (PlaceData p : placesList) {
             if (p.getNumero().equals(numero)) {
-                showErrorMessage("La place " + numero + " existe déjà !");
+                showErrorMessage("La place " + numero + " existe deja !");
                 return;
             }
         }
 
-        // on crée l'objet ParkingSpot avec le SpotType enum
-        // SpotType.valueOf() convertit le String "NORMAL" en SpotType.NORMAL
+        // on cree l'objet ParkingSpot avec le SpotType enum
         ParkingSpot newSpot = new ParkingSpot(numero, SpotType.valueOf(type));
         boolean succes = spotDAO.add(newSpot);
 
         if (succes) {
-            showSuccessMessage("Place " + numero + " ajoutée avec succès !");
+            showSuccessMessage("Place " + numero + " ajoutee avec succes !");
             clearForm();
             loadFromDatabase();
             updateStats();
         } else {
-            showErrorMessage("Erreur lors de l'ajout. Numéro déjà existant ?");
+            showErrorMessage("Erreur lors de l'ajout. Numero deja existant ?");
         }
     }
 
     /**
      * Supprime une place - uniquement si elle est libre
-     * On ne peut pas supprimer une place occupée
      */
     private void deletePlace() {
         PlaceData selected = tableView.getSelectionModel().getSelectedItem();
 
         if (selected == null) {
-            showErrorMessage("Veuillez sélectionner une place à supprimer");
+            showErrorMessage("Veuillez selectionner une place a supprimer");
             return;
         }
 
-        // sécurité : on ne supprime pas une place occupée
-        if (selected.getStatut().equals("Occupé")) {
-            showErrorMessage("Impossible de supprimer une place occupée ! Faites d'abord sortir le véhicule.");
+        if (selected.getStatut().equals("Occupe")) {
+            showErrorMessage("Impossible de supprimer une place occupee ! Faites d'abord sortir le vehicule.");
             return;
         }
 
@@ -301,7 +347,7 @@ public class PlaceView {
         if (alert.showAndWait().get() == ButtonType.OK) {
             boolean succes = spotDAO.delete(selected.getId());
             if (succes) {
-                showSuccessMessage("Place " + selected.getNumero() + " supprimée");
+                showSuccessMessage("Place " + selected.getNumero() + " supprimee");
                 loadFromDatabase();
                 updateStats();
             } else {
@@ -311,40 +357,37 @@ public class PlaceView {
     }
 
     /**
-     * Change le statut d'une place (Libre ↔ Occupé)
-     * Utile pour corriger manuellement en cas d'erreur dans le système
+     * Change le statut d'une place (Libre <-> Occupe)
      */
     private void toggleStatut() {
         PlaceData selected = tableView.getSelectionModel().getSelectedItem();
 
         if (selected == null) {
-            showErrorMessage("Veuillez sélectionner une place");
+            showErrorMessage("Veuillez selectionner une place");
             return;
         }
 
-        // on récupère l'objet depuis la BDD pour avoir les vraies données
         ParkingSpot spot = spotDAO.getById(selected.getId());
         if (spot == null) {
             showErrorMessage("Place introuvable en BDD");
             return;
         }
 
-        String nouveauStatut = spot.isOccupied() ? "Libre" : "Occupé";
+        String nouveauStatut = spot.isOccupied() ? "Libre" : "Occupe";
 
         Alert confirm = new Alert(Alert.AlertType.CONFIRMATION);
         confirm.setTitle("Changer le statut");
         confirm.setHeaderText("Place : " + spot.getSpotNumber());
-        confirm.setContentText("Changer le statut vers : " + nouveauStatut + "\n⚠️ Ceci ne met pas à jour le véhicule associé.");
+        confirm.setContentText("Changer le statut vers : " + nouveauStatut + "\nAttention : ceci ne met pas a jour le vehicule associe.");
 
         confirm.showAndWait().ifPresent(result -> {
             if (result == ButtonType.OK) {
-                // on inverse l'état de la place et on met à jour en BDD
                 spot.setOccupied(!spot.isOccupied());
                 if (!spot.isOccupied()) spot.setCurrentVehicleId(0);
                 spotDAO.update(spot);
                 loadFromDatabase();
                 updateStats();
-                showSuccessMessage("Statut de " + spot.getSpotNumber() + " → " + nouveauStatut);
+                showSuccessMessage("Statut de " + spot.getSpotNumber() + " -> " + nouveauStatut);
             }
         });
     }
@@ -373,16 +416,14 @@ public class PlaceView {
 
     /**
      * Charge toutes les places depuis la BDD
-     * Convertit chaque ParkingSpot en PlaceData pour le tableau
      */
     private void loadFromDatabase() {
         List<ParkingSpot> spots = spotDAO.getAll();
         placesList.clear();
         for (ParkingSpot s : spots) {
-            String statut = s.isOccupied() ? "Occupé" : "Libre";
+            String statut = s.isOccupied() ? "Occupe" : "Libre";
             placesList.add(new PlaceData(s.getId(), s.getSpotNumber(), s.getSpotType().name(), statut));
         }
-        // réappliquer le filtre actif si besoin
         filterByStatut();
     }
 
@@ -392,7 +433,7 @@ public class PlaceView {
         int occupees = total - libres;
         double taux = total > 0 ? (occupees * 100.0 / total) : 0;
         statsLabel.setText(String.format(
-                " Total : %d places  |  🟢 Libres : %d  |   Occupées : %d  |  Taux d'occupation : %.1f%%",
+                "Total : %d places  |  Libres : %d  |  Occupees : %d  |  Taux d'occupation : %.1f%%",
                 total, libres, occupees, taux
         ));
     }
@@ -412,10 +453,9 @@ public class PlaceView {
 
     /**
      * Classe interne pour le TableView
-     * On a besoin de l'id pour les opérations BDD (delete, update)
      */
     public static class PlaceData {
-        private int id; // id en BDD - nécessaire pour delete/update
+        private int id;
         private String numero;
         private String type;
         private String statut;

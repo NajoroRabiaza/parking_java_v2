@@ -2,6 +2,8 @@ package org.example.views;
 
 import org.example.services.ParkingService;
 import org.example.utils.SessionManager;
+import javafx.animation.KeyFrame;
+import javafx.animation.Timeline;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.Scene;
@@ -12,17 +14,22 @@ import javafx.scene.paint.Color;
 import javafx.scene.text.Font;
 import javafx.scene.text.FontWeight;
 import javafx.stage.Stage;
+import javafx.util.Duration;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 
 /**
- * Dashboard - Écran principal après connexion
- * Relié au SessionManager et ParkingService pour afficher les vraies données
+ * Dashboard - Ecran principal apres connexion
+ * Relie au SessionManager et ParkingService pour afficher les vraies donnees
  */
 public class DashboardView {
 
     private Stage stage;
     private String username;
+
+    // le label de l'heure est un attribut de classe
+    // pour pouvoir le mettre a jour depuis la Timeline
+    private Label dateLabel;
 
     public DashboardView(Stage stage, String username) {
         this.stage = stage;
@@ -43,6 +50,9 @@ public class DashboardView {
         stage.setScene(scene);
         stage.setTitle("Gestion de Parking - Dashboard");
         stage.show();
+
+        // horloge en temps reel : on met a jour le label toutes les secondes
+        startClock();
     }
 
     private VBox createHeader() {
@@ -57,16 +67,15 @@ public class DashboardView {
                 "-fx-effect: dropshadow(gaussian, rgba(0,0,0,0.3), 5, 0, 0, 2);"
         );
 
-        // on affiche le badge ADMIN si l'utilisateur est admin
-        String roleLabel = SessionManager.getInstance().estAdmin() ? " 🛡️ [ADMIN]" : "";
+        // badge ADMIN si l'utilisateur est admin
+        String roleLabel = SessionManager.getInstance().estAdmin() ? "  [ADMIN]" : "";
         Label welcomeLabel = new Label("Bienvenue, " + username + roleLabel + " !");
         welcomeLabel.setFont(Font.font("Arial", FontWeight.BOLD, 18));
         welcomeLabel.setTextFill(Color.web("#2c3e50"));
 
-        String dateTime = LocalDateTime.now().format(
-                DateTimeFormatter.ofPattern("EEEE dd MMMM yyyy - HH:mm")
-        );
-        Label dateLabel = new Label(dateTime);
+        // on cree le label de date/heure ici
+        // il sera mis a jour par startClock()
+        dateLabel = new Label(getCurrentDateTimeStr());
         dateLabel.setFont(Font.font("Arial", 12));
         dateLabel.setTextFill(Color.web("#7f8c8d"));
 
@@ -75,15 +84,32 @@ public class DashboardView {
     }
 
     /**
-     * Les stats rapides - maintenant reliées à la vraie BDD !
-     * On utilise ParkingService pour récupérer les vraies valeurs
+     * Lance une horloge qui met a jour le label de date toutes les secondes
+     * Timeline = une boucle JavaFX qui tourne en arriere-plan
+     */
+    private void startClock() {
+        Timeline clock = new Timeline(new KeyFrame(Duration.seconds(1), event -> {
+            dateLabel.setText(getCurrentDateTimeStr());
+        }));
+        clock.setCycleCount(Timeline.INDEFINITE); // boucle infinie
+        clock.play();
+    }
+
+    private String getCurrentDateTimeStr() {
+        return LocalDateTime.now().format(
+                DateTimeFormatter.ofPattern("EEEE dd MMMM yyyy - HH:mm:ss")
+        );
+    }
+
+    /**
+     * Les stats rapides reliees a la vraie BDD
+     * On utilise ParkingService pour recuperer les vraies valeurs
      */
     private HBox createQuickStats() {
         HBox statsBox = new HBox(15);
         statsBox.setAlignment(Pos.CENTER);
         statsBox.setPadding(new Insets(5));
 
-        // on récupère les données réelles depuis le backend
         int libres = 0;
         int vehiculesGares = 0;
         int taux = 0;
@@ -102,14 +128,22 @@ public class DashboardView {
         // couleur du taux selon l'occupation
         String tauxCouleur = taux < 50 ? "#27ae60" : (taux < 80 ? "#e67e22" : "#e74c3c");
 
-        VBox stat1 = createStatBox(String.valueOf(libres), "Places Libres", "#27ae60");
-        VBox stat2 = createStatBox(String.valueOf(vehiculesGares), "Véhicules Garés", "#3498db");
-        VBox stat3 = createStatBox(taux + "%", "Occupation", tauxCouleur,);
+        // on passe maintenant une icone a chaque stat box
+        VBox stat1 = createStatBox(String.valueOf(libres),    "Places Libres",    "#27ae60", "P");
+        VBox stat2 = createStatBox(String.valueOf(vehiculesGares), "Vehicules Gares", "#3498db", "V");
+        VBox stat3 = createStatBox(taux + "%",                "Occupation",       tauxCouleur, "%");
 
         statsBox.getChildren().addAll(stat1, stat2, stat3);
         return statsBox;
     }
 
+    /**
+     * Cree une carte de stat avec une icone, une valeur et un label
+     * @param value  la valeur numerique a afficher en grand
+     * @param label  le texte descriptif en dessous
+     * @param color  la couleur de la valeur
+     * @param icon   l'icone affichee en haut de la carte
+     */
     private VBox createStatBox(String value, String label, String color, String icon) {
         VBox box = new VBox(6);
         box.setAlignment(Pos.CENTER);
@@ -121,8 +155,10 @@ public class DashboardView {
         );
         box.setPrefWidth(160);
 
+        // icone en haut (lettre ou symbole)
         Label iconLabel = new Label(icon);
-        iconLabel.setFont(Font.font(28));
+        iconLabel.setFont(Font.font("Arial", FontWeight.BOLD, 22));
+        iconLabel.setTextFill(Color.web(color));
 
         Label valueLabel = new Label(value);
         valueLabel.setFont(Font.font("Arial", FontWeight.BOLD, 24));
@@ -150,10 +186,11 @@ public class DashboardView {
         grid.setVgap(20);
         grid.setPadding(new Insets(10));
 
-        VBox card1 = createMenuCard("Gestion des Véhicules", "Enregistrer entrées et sorties", "#3498db", () -> new VehiculeView(stage));
-        VBox card2 = createMenuCard("Gestion des Places", "Gérer les places de parking", "#27ae60", () -> new PlaceView(stage));
-        VBox card3 = createMenuCard("Gestion des Clients", "Gérer les clients et abonnements", "#e67e22", () -> new ClientView(stage));
-        VBox card4 = createMenuCard("Statistiques", "Voir les rapports détaillés", "#9b59b6", () -> new StatsView(stage));
+        // on passe maintenant une icone en premier parametre a chaque carte
+        VBox card1 = createMenuCard("Vehicules",  "Gestion des Vehicules", "Enregistrer entrees et sorties", "#3498db", () -> new VehiculeView(stage));
+        VBox card2 = createMenuCard("Places",     "Gestion des Places",    "Gerer les places de parking",    "#27ae60", () -> new PlaceView(stage));
+        VBox card3 = createMenuCard("Clients",    "Gestion des Clients",   "Gerer les clients et abonnements","#e67e22", () -> new ClientView(stage));
+        VBox card4 = createMenuCard("Stats",      "Statistiques",          "Voir les rapports detailles",    "#9b59b6", () -> new StatsView(stage));
 
         grid.add(card1, 0, 0);
         grid.add(card2, 1, 0);
@@ -163,6 +200,14 @@ public class DashboardView {
         return grid;
     }
 
+    /**
+     * Cree une carte de menu cliquable avec effet hover
+     * @param icon        texte court affiche en haut (ex: "Vehicules")
+     * @param title       titre de la section
+     * @param description sous-titre gris
+     * @param color       couleur principale de la carte
+     * @param action      ce qui se passe quand on clique
+     */
     private VBox createMenuCard(String icon, String title, String description, String color, Runnable action) {
         VBox card = new VBox(10);
         card.setAlignment(Pos.CENTER);
@@ -178,8 +223,15 @@ public class DashboardView {
                 "-fx-cursor: hand;"
         );
 
+        // icone (label texte court en haut)
         Label iconLabel = new Label(icon);
-        iconLabel.setFont(Font.font(40));
+        iconLabel.setFont(Font.font("Arial", FontWeight.BOLD, 14));
+        iconLabel.setTextFill(Color.web(color));
+        iconLabel.setStyle(
+                "-fx-background-color: " + color + "22;" + // couleur avec transparence
+                "-fx-background-radius: 8;" +
+                "-fx-padding: 5 10 5 10;"
+        );
 
         Label titleLabel = new Label(title);
         titleLabel.setFont(Font.font("Arial", FontWeight.BOLD, 16));
@@ -195,7 +247,7 @@ public class DashboardView {
 
         card.getChildren().addAll(iconLabel, titleLabel, descLabel);
 
-        // effet hover - la carte change de couleur quand on passe la souris dessus
+        // effet hover : la carte se colorie quand on passe la souris dessus
         card.setOnMouseEntered(e -> {
             card.setStyle(
                     "-fx-background-color: " + color + ";" +
@@ -210,6 +262,12 @@ public class DashboardView {
             );
             titleLabel.setTextFill(Color.WHITE);
             descLabel.setTextFill(Color.web("#ecf0f1"));
+            iconLabel.setStyle(
+                    "-fx-background-color: rgba(255,255,255,0.25);" +
+                    "-fx-background-radius: 8;" +
+                    "-fx-padding: 5 10 5 10;"
+            );
+            iconLabel.setTextFill(Color.WHITE);
         });
 
         card.setOnMouseExited(e -> {
@@ -224,6 +282,12 @@ public class DashboardView {
             );
             titleLabel.setTextFill(Color.web(color));
             descLabel.setTextFill(Color.web("#7f8c8d"));
+            iconLabel.setStyle(
+                    "-fx-background-color: " + color + "22;" +
+                    "-fx-background-radius: 8;" +
+                    "-fx-padding: 5 10 5 10;"
+            );
+            iconLabel.setTextFill(Color.web(color));
         });
 
         card.setOnMouseClicked(e -> action.run());
@@ -235,7 +299,7 @@ public class DashboardView {
         footer.setAlignment(Pos.CENTER);
         footer.setPadding(new Insets(15, 0, 5, 0));
 
-        Button btnLogout = new Button("🚪 Déconnexion");
+        Button btnLogout = new Button("Deconnexion");
         btnLogout.setStyle(
                 "-fx-background-color: #e74c3c;" +
                 "-fx-text-fill: white;" +
@@ -245,7 +309,6 @@ public class DashboardView {
                 "-fx-background-radius: 20;" +
                 "-fx-cursor: hand;"
         );
-        // on déconnecte le SessionManager avant de retourner au login
         btnLogout.setOnAction(e -> logout());
 
         btnLogout.setOnMouseEntered(e -> btnLogout.setStyle(
@@ -257,7 +320,7 @@ public class DashboardView {
                 "-fx-font-weight: bold; -fx-padding: 10 20; -fx-background-radius: 20; -fx-cursor: hand;"
         ));
 
-        Label copyrightLabel = new Label("© 2026 - Système de Gestion de Parking");
+        Label copyrightLabel = new Label("2026 - Systeme de Gestion de Parking");
         copyrightLabel.setFont(Font.font("Arial", 11));
         copyrightLabel.setTextFill(Color.web("#95a5a6"));
 
@@ -266,11 +329,10 @@ public class DashboardView {
     }
 
     /**
-     * Déconnexion - on vide le SessionManager et on retourne au login
+     * Deconnexion - on vide le SessionManager et on retourne au login
      */
     private void logout() {
         SessionManager.getInstance().deconnecter();
-        System.out.println("Retour à l'écran de connexion");
         new LoginView(stage);
     }
 }
