@@ -18,9 +18,9 @@ import java.time.format.DateTimeFormatter;
 
 /**
  * Interface de gestion des clients et abonnements
- * Note : aucun ClientDAO n'existe dans le backend pour l'instant
- * Les données sont gérées en mémoire (dans la liste clientsList)
- * Pour relier à la BDD il faudrait créer une table "clients" et un ClientDAO
+ * Les données sont gardées en mémoire via une liste STATIQUE
+ * → la liste survit quand on quitte et revient dans la vue
+ * Pour une vraie persistance il faudrait un ClientDAO + une table "clients" en BDD
  */
 public class ClientView {
 
@@ -36,18 +36,28 @@ public class ClientView {
     private TextField numeroAbonnementField;
 
     private TableView<ClientData> tableView;
-    private ObservableList<ClientData> clientsList;
     private TextField searchField;
     private ComboBox<String> filterTypeComboBox;
 
     private Label messageLabel;
     private Label statsLabel;
 
+    // STATIC = une seule liste pour toute l'application
+    // elle n'est pas réinitialisée quand on ferme et rouvre la vue
+    // les suppressions et ajouts sont donc gardés pendant toute la session
+    private static ObservableList<ClientData> clientsList = null;
+
     public ClientView(Stage stage) {
         this.stage = stage;
-        this.clientsList = FXCollections.observableArrayList();
+
+        // on initialise la liste une seule fois
+        // si elle existe déjà (on est revenus dans la vue), on la garde telle quelle
+        if (clientsList == null) {
+            clientsList = FXCollections.observableArrayList();
+            loadSampleData(); // données de départ chargées une seule fois
+        }
+
         initializeUI();
-        loadSampleData();
         updateStats();
     }
 
@@ -57,13 +67,9 @@ public class ClientView {
 
         mainLayout.setTop(createHeader());
 
-        // on crée les sections UNE seule fois chacune
-        // avant, createTableSection() était appelée 2 fois ce qui créait un tableau fantôme
         VBox formSection = createFormSection();
         VBox tableSection = createTableSection();
 
-        // ScrollPane autour du formulaire pour que les boutons restent accessibles
-        // même si la fenêtre est trop petite en hauteur
         ScrollPane formScroll = new ScrollPane(formSection);
         formScroll.setFitToWidth(true);
         formScroll.setPrefWidth(400);
@@ -71,7 +77,6 @@ public class ClientView {
 
         HBox centerLayout = new HBox(20);
         centerLayout.getChildren().addAll(formScroll, tableSection);
-        // HGrow est appliqué sur le vrai objet tableSection
         HBox.setHgrow(tableSection, Priority.ALWAYS);
 
         mainLayout.setCenter(centerLayout);
@@ -479,9 +484,6 @@ public class ClientView {
         clientsList.add(new ClientData("Petit", "Luc", "0645678912", "", "Abonné Mensuel", "ABM-11111", "01/02/2026"));
     }
 
-    /**
-     * Retour au dashboard avec le vrai username depuis SessionManager
-     */
     private void backToDashboard() {
         new DashboardView(stage, SessionManager.getInstance().getNomConnecte());
     }
