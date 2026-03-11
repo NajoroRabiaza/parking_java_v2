@@ -18,7 +18,8 @@ public class VehicleDAO extends BaseDAO<Vehicle> {
         if (!Validator.validerVehicule(vehicle.getPlateNumber(), vehicle.getOwnerName())) {
             return false;
         }
-        String sql = "INSERT INTO vehicles(plate_number, owner_name, vehicle_type, entry_time, parking_spot_id) VALUES(?,?,?,?,?)";
+        // on inclut maintenant client_id dans l'insertion
+        String sql = "INSERT INTO vehicles(plate_number, owner_name, vehicle_type, entry_time, parking_spot_id, client_id) VALUES(?,?,?,?,?,?)";
 
         try (Connection conn = getConnection();
              PreparedStatement pstmt = conn.prepareStatement(sql)) {
@@ -28,13 +29,14 @@ public class VehicleDAO extends BaseDAO<Vehicle> {
             pstmt.setString(3, vehicle.getVehicleType().name());
             pstmt.setString(4, vehicle.getEntryTime().format(formatter));
             pstmt.setInt(5, vehicle.getParkingSpotId());
+            pstmt.setInt(6, vehicle.getClientId()); // 0 si aucun client lie
 
             pstmt.executeUpdate();
-            logSuccess("Véhicule ajouté : " + vehicle.getPlateNumber());
+            logSuccess("Vehicule ajoute : " + vehicle.getPlateNumber());
             return true;
 
         } catch (SQLException e) {
-            logError("ajout véhicule", e.getMessage());
+            logError("ajout vehicule", e.getMessage());
             return false;
         }
     }
@@ -42,19 +44,15 @@ public class VehicleDAO extends BaseDAO<Vehicle> {
     @Override
     public Vehicle getById(int id) {
         String sql = "SELECT * FROM vehicles WHERE id = ?";
-
         try (Connection conn = getConnection();
              PreparedStatement pstmt = conn.prepareStatement(sql)) {
 
             pstmt.setInt(1, id);
             ResultSet rs = pstmt.executeQuery();
-
-            if (rs.next()) {
-                return mapResultSetToVehicle(rs);
-            }
+            if (rs.next()) return mapResultSetToVehicle(rs);
 
         } catch (SQLException e) {
-            logError("lecture véhicule", e.getMessage());
+            logError("lecture vehicule", e.getMessage());
         }
         return null;
     }
@@ -63,25 +61,21 @@ public class VehicleDAO extends BaseDAO<Vehicle> {
     public List<Vehicle> getAll() {
         List<Vehicle> vehicles = new ArrayList<>();
         String sql = "SELECT * FROM vehicles";
-
         try (Connection conn = getConnection();
              Statement stmt = conn.createStatement();
              ResultSet rs = stmt.executeQuery(sql)) {
 
-            while (rs.next()) {
-                vehicles.add(mapResultSetToVehicle(rs));
-            }
+            while (rs.next()) vehicles.add(mapResultSetToVehicle(rs));
 
         } catch (SQLException e) {
-            logError("lecture véhicules", e.getMessage());
+            logError("lecture vehicules", e.getMessage());
         }
         return vehicles;
     }
 
     @Override
     public boolean update(Vehicle vehicle) {
-        String sql = "UPDATE vehicles SET plate_number = ?, owner_name = ?, vehicle_type = ?, parking_spot_id = ? WHERE id = ?";
-
+        String sql = "UPDATE vehicles SET plate_number=?, owner_name=?, vehicle_type=?, parking_spot_id=?, client_id=? WHERE id=?";
         try (Connection conn = getConnection();
              PreparedStatement pstmt = conn.prepareStatement(sql)) {
 
@@ -89,16 +83,17 @@ public class VehicleDAO extends BaseDAO<Vehicle> {
             pstmt.setString(2, vehicle.getOwnerName());
             pstmt.setString(3, vehicle.getVehicleType().name());
             pstmt.setInt(4, vehicle.getParkingSpotId());
-            pstmt.setInt(5, vehicle.getId());
+            pstmt.setInt(5, vehicle.getClientId());
+            pstmt.setInt(6, vehicle.getId());
 
             int affected = pstmt.executeUpdate();
             if (affected > 0) {
-                logSuccess("Véhicule modifié : " + vehicle.getPlateNumber());
+                logSuccess("Vehicule modifie : " + vehicle.getPlateNumber());
                 return true;
             }
 
         } catch (SQLException e) {
-            logError("modification véhicule", e.getMessage());
+            logError("modification vehicule", e.getMessage());
         }
         return false;
     }
@@ -106,38 +101,34 @@ public class VehicleDAO extends BaseDAO<Vehicle> {
     @Override
     public boolean delete(int id) {
         String sql = "DELETE FROM vehicles WHERE id = ?";
-
         try (Connection conn = getConnection();
              PreparedStatement pstmt = conn.prepareStatement(sql)) {
 
             pstmt.setInt(1, id);
             int affected = pstmt.executeUpdate();
             if (affected > 0) {
-                logSuccess("Véhicule supprimé ID " + id);
+                logSuccess("Vehicule supprime ID " + id);
                 return true;
             }
 
         } catch (SQLException e) {
-            logError("suppression véhicule", e.getMessage());
+            logError("suppression vehicule", e.getMessage());
         }
         return false;
     }
 
-    // recuperer les vehicules encore gares (pas de exit_time)
+    // vehicules encore gares (pas de exit_time)
     public List<Vehicle> getCurrentlyParked() {
         List<Vehicle> vehicles = new ArrayList<>();
         String sql = "SELECT * FROM vehicles WHERE exit_time IS NULL";
-
         try (Connection conn = getConnection();
              Statement stmt = conn.createStatement();
              ResultSet rs = stmt.executeQuery(sql)) {
 
-            while (rs.next()) {
-                vehicles.add(mapResultSetToVehicle(rs));
-            }
+            while (rs.next()) vehicles.add(mapResultSetToVehicle(rs));
 
         } catch (SQLException e) {
-            logError("lecture véhicules garés", e.getMessage());
+            logError("lecture vehicules gares", e.getMessage());
         }
         return vehicles;
     }
@@ -146,19 +137,35 @@ public class VehicleDAO extends BaseDAO<Vehicle> {
     public List<Vehicle> searchByPlate(String plate) {
         List<Vehicle> vehicles = new ArrayList<>();
         String sql = "SELECT * FROM vehicles WHERE plate_number LIKE ?";
-
         try (Connection conn = getConnection();
              PreparedStatement pstmt = conn.prepareStatement(sql)) {
 
             pstmt.setString(1, "%" + plate + "%");
             ResultSet rs = pstmt.executeQuery();
-
-            while (rs.next()) {
-                vehicles.add(mapResultSetToVehicle(rs));
-            }
+            while (rs.next()) vehicles.add(mapResultSetToVehicle(rs));
 
         } catch (SQLException e) {
-            logError("recherche véhicule", e.getMessage());
+            logError("recherche vehicule", e.getMessage());
+        }
+        return vehicles;
+    }
+
+    /**
+     * Recupere tous les vehicules d'un client specifique
+     * Utilise la relation client_id pour retrouver l'historique du client
+     */
+    public List<Vehicle> getByClientId(int clientId) {
+        List<Vehicle> vehicles = new ArrayList<>();
+        String sql = "SELECT * FROM vehicles WHERE client_id = ? ORDER BY entry_time DESC";
+        try (Connection conn = getConnection();
+             PreparedStatement pstmt = conn.prepareStatement(sql)) {
+
+            pstmt.setInt(1, clientId);
+            ResultSet rs = pstmt.executeQuery();
+            while (rs.next()) vehicles.add(mapResultSetToVehicle(rs));
+
+        } catch (SQLException e) {
+            logError("vehicules par client", e.getMessage());
         }
         return vehicles;
     }
@@ -166,43 +173,33 @@ public class VehicleDAO extends BaseDAO<Vehicle> {
     // marquer la sortie d'un vehicule
     public boolean markExit(int vehicleId) {
         String sql = "UPDATE vehicles SET exit_time = ? WHERE id = ?";
-
         try (Connection conn = getConnection();
              PreparedStatement pstmt = conn.prepareStatement(sql)) {
 
             pstmt.setString(1, LocalDateTime.now().format(formatter));
             pstmt.setInt(2, vehicleId);
-
             int affected = pstmt.executeUpdate();
             if (affected > 0) {
-                logSuccess("Sortie enregistrée pour véhicule ID " + vehicleId);
+                logSuccess("Sortie enregistree pour vehicule ID " + vehicleId);
                 return true;
             }
 
         } catch (SQLException e) {
-            logError("sortie véhicule", e.getMessage());
+            logError("sortie vehicule", e.getMessage());
         }
         return false;
     }
 
     // convertir ResultSet en objet Vehicle
-    // on utilise le polymorphisme ici - on cree la bonne sous-classe selon le type
     private Vehicle mapResultSetToVehicle(ResultSet rs) throws SQLException {
         String typeStr = rs.getString("vehicle_type");
         VehicleType type = VehicleType.valueOf(typeStr.toUpperCase());
 
-        // polymorphisme - on cree la bonne classe selon le type
         Vehicle v;
         switch (type) {
-            case MOTO:
-                v = new Moto();
-                break;
-            case CAMION:
-                v = new Camion();
-                break;
-            default:
-                v = new Car();
-                break;
+            case MOTO:   v = new Moto();   break;
+            case CAMION: v = new Camion(); break;
+            default:     v = new Car();    break;
         }
 
         v.setId(rs.getInt("id"));
@@ -211,11 +208,17 @@ public class VehicleDAO extends BaseDAO<Vehicle> {
         v.setEntryTime(LocalDateTime.parse(rs.getString("entry_time"), formatter));
 
         String exitTimeStr = rs.getString("exit_time");
-        if (exitTimeStr != null) {
-            v.setExitTime(LocalDateTime.parse(exitTimeStr, formatter));
-        }
+        if (exitTimeStr != null) v.setExitTime(LocalDateTime.parse(exitTimeStr, formatter));
 
         v.setParkingSpotId(rs.getInt("parking_spot_id"));
+
+        // on recupere aussi client_id - 0 si la colonne n'existe pas encore (ancien DB)
+        try {
+            v.setClientId(rs.getInt("client_id"));
+        } catch (SQLException e) {
+            v.setClientId(0);
+        }
+
         return v;
     }
 }

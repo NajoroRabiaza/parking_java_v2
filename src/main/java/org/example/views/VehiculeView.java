@@ -1,8 +1,10 @@
 package org.example.views;
 
+import org.example.dao.ClientDAO;
 import org.example.models.Car;
 import org.example.models.Moto;
 import org.example.models.Camion;
+import org.example.models.Client;
 import org.example.models.Vehicle;
 import org.example.models.ParkingSpot;
 import org.example.services.ParkingService;
@@ -24,14 +26,24 @@ import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
 
+/**
+ * Interface de gestion des vehicules
+ * Avec selection du client proprietaire lors de l'entree
+ * RELATION : Client ---> Vehicle ---> ParkingSpot
+ */
 public class VehiculeView {
 
     private Stage stage;
     private ParkingService parkingService;
+    private ClientDAO clientDAO;
 
     private TextField plaqueField;
     private TextField proprietaireField;
     private ComboBox<String> typeComboBox;
+
+    // ComboBox pour selectionner le client proprietaire du vehicule
+    // c'est la cle de la relation Client --> Vehicle
+    private ComboBox<Client> clientComboBox;
 
     private TableView<VehiculeData> tableView;
     private ObservableList<VehiculeData> vehiculesList;
@@ -44,6 +56,7 @@ public class VehiculeView {
         this.stage = stage;
         this.vehiculesList = FXCollections.observableArrayList();
         this.parkingService = new ParkingService();
+        this.clientDAO = new ClientDAO();
         initializeUI();
         loadFromDatabase();
         updateStats();
@@ -52,7 +65,6 @@ public class VehiculeView {
     private void initializeUI() {
         BorderPane mainLayout = new BorderPane();
         mainLayout.setPadding(new Insets(15));
-
         mainLayout.setTop(createHeader());
 
         VBox formSection = createFormSection();
@@ -61,10 +73,9 @@ public class VehiculeView {
         HBox centerLayout = new HBox(20);
         centerLayout.getChildren().addAll(formSection, tableSection);
         HBox.setHgrow(tableSection, Priority.ALWAYS);
-
         mainLayout.setCenter(centerLayout);
 
-        Scene scene = new Scene(mainLayout, 1200, 700);
+        Scene scene = new Scene(mainLayout, 1250, 700);
         stage.setScene(scene);
         stage.setTitle("Gestion des Vehicules");
         stage.show();
@@ -101,7 +112,7 @@ public class VehiculeView {
         VBox formBox = new VBox(12);
         formBox.setPadding(new Insets(20));
         formBox.setStyle("-fx-background-color: #e3f2fd; -fx-background-radius: 10;");
-        formBox.setPrefWidth(340);
+        formBox.setPrefWidth(350);
 
         Label formTitle = new Label("Enregistrer une entree");
         formTitle.setFont(Font.font("Arial", FontWeight.BOLD, 18));
@@ -118,7 +129,23 @@ public class VehiculeView {
         typeComboBox = new ComboBox<>();
         typeComboBox.getItems().addAll("Voiture", "Moto", "Camion");
         typeComboBox.setPromptText("Selectionner un type");
-        typeComboBox.setPrefWidth(290);
+        typeComboBox.setPrefWidth(300);
+
+        // ComboBox client - lie le vehicule a un client existant
+        // c'est ce lien qui cree la relation Client → Vehicle → ParkingSpot
+        Label lblClient = new Label("Client (optionnel) :");
+        clientComboBox = new ComboBox<>();
+        clientComboBox.setPrefWidth(300);
+        clientComboBox.setPromptText("-- Selectionner un client --");
+        chargerClientsComboBox();
+
+        // quand on selectionne un client, on pre-remplit le champ proprietaire
+        clientComboBox.setOnAction(e -> {
+            Client selected = clientComboBox.getValue();
+            if (selected != null) {
+                proprietaireField.setText(selected.getNomComplet());
+            }
+        });
 
         Label infoPlace = new Label("La place sera assignee automatiquement");
         infoPlace.setFont(Font.font("Arial", 11));
@@ -139,17 +166,26 @@ public class VehiculeView {
         buttonBox.getChildren().addAll(btnAdd, btnClear);
 
         formBox.getChildren().addAll(
-                formTitle,
-                new Separator(),
+                formTitle, new Separator(),
                 lblPlaque, plaqueField,
                 lblProp, proprietaireField,
                 lblType, typeComboBox,
+                lblClient, clientComboBox,
                 infoPlace,
-                new Label(""),
-                buttonBox
+                new Label(""), buttonBox
         );
 
         return formBox;
+    }
+
+    /**
+     * Charge la liste des clients dans le ComboBox
+     */
+    private void chargerClientsComboBox() {
+        List<Client> clients = clientDAO.getAll();
+        clientComboBox.getItems().clear();
+        clientComboBox.getItems().add(null); // option vide = pas de client
+        clientComboBox.getItems().addAll(clients);
     }
 
     private VBox createTableSection() {
@@ -165,7 +201,7 @@ public class VehiculeView {
         searchField = new TextField();
         searchField.setPromptText("Rechercher par plaque...");
         searchField.setPrefWidth(280);
-        searchField.textProperty().addListener((obs, oldVal, newVal) -> searchVehicule(newVal));
+        searchField.textProperty().addListener((obs, old, newVal) -> searchVehicule(newVal));
 
         searchBox.getChildren().addAll(lblSearch, searchField);
 
@@ -174,86 +210,78 @@ public class VehiculeView {
 
         TableColumn<VehiculeData, String> colPlaque = new TableColumn<>("Plaque");
         colPlaque.setCellValueFactory(new PropertyValueFactory<>("immatriculation"));
-        colPlaque.setPrefWidth(130);
+        colPlaque.setPrefWidth(120);
 
         TableColumn<VehiculeData, String> colProp = new TableColumn<>("Proprietaire");
         colProp.setCellValueFactory(new PropertyValueFactory<>("proprietaire"));
-        colProp.setPrefWidth(150);
+        colProp.setPrefWidth(140);
 
-        // colonne Type avec badge colore selon le type de vehicule
-        // Voiture = bleu, Moto = orange, Camion = rouge
+        // colonne Client - montre quel client est lie au vehicule
+        // "-" si le vehicule n'est lie a aucun client
+        TableColumn<VehiculeData, String> colClient = new TableColumn<>("Client");
+        colClient.setCellValueFactory(new PropertyValueFactory<>("nomClient"));
+        colClient.setPrefWidth(140);
+        colClient.setCellFactory(column -> new TableCell<VehiculeData, String>() {
+            @Override
+            protected void updateItem(String item, boolean empty) {
+                super.updateItem(item, empty);
+                if (empty || item == null || item.equals("-")) {
+                    setText("Occasionnel");
+                    setStyle("-fx-text-fill: #9E9E9E;");
+                } else {
+                    setText(item);
+                    setStyle("-fx-text-fill: #1565C0; -fx-font-weight: bold;");
+                }
+            }
+        });
+
+        // colonne Type avec badge couleur
         TableColumn<VehiculeData, String> colType = new TableColumn<>("Type");
         colType.setCellValueFactory(new PropertyValueFactory<>("type"));
-        colType.setPrefWidth(100);
+        colType.setPrefWidth(90);
         colType.setCellFactory(column -> new TableCell<VehiculeData, String>() {
             @Override
             protected void updateItem(String item, boolean empty) {
                 super.updateItem(item, empty);
-                if (empty || item == null) {
-                    setText(null);
-                    setStyle("");
-                } else {
-                    setText(item);
-                    // couleur differente selon le type
-                    switch (item) {
-                        case "VOITURE":
-                            setStyle("-fx-background-color: #BBDEFB; -fx-text-fill: #1565C0; -fx-font-weight: bold;");
-                            break;
-                        case "MOTO":
-                            setStyle("-fx-background-color: #FFE0B2; -fx-text-fill: #E65100; -fx-font-weight: bold;");
-                            break;
-                        case "CAMION":
-                            setStyle("-fx-background-color: #FFCDD2; -fx-text-fill: #B71C1C; -fx-font-weight: bold;");
-                            break;
-                        default:
-                            setStyle("");
-                            break;
-                    }
+                if (empty || item == null) { setText(null); setStyle(""); return; }
+                setText(item);
+                switch (item) {
+                    case "VOITURE": setStyle("-fx-background-color: #BBDEFB; -fx-text-fill: #1565C0; -fx-font-weight: bold;"); break;
+                    case "MOTO":    setStyle("-fx-background-color: #FFE0B2; -fx-text-fill: #E65100; -fx-font-weight: bold;"); break;
+                    case "CAMION":  setStyle("-fx-background-color: #FFCDD2; -fx-text-fill: #B71C1C; -fx-font-weight: bold;"); break;
+                    default: setStyle(""); break;
                 }
             }
         });
 
         TableColumn<VehiculeData, String> colPlace = new TableColumn<>("Place");
         colPlace.setCellValueFactory(new PropertyValueFactory<>("place"));
-        colPlace.setPrefWidth(80);
+        colPlace.setPrefWidth(70);
 
-        TableColumn<VehiculeData, String> colHeure = new TableColumn<>("Heure d'entree");
+        TableColumn<VehiculeData, String> colHeure = new TableColumn<>("Entree");
         colHeure.setCellValueFactory(new PropertyValueFactory<>("heureEntree"));
-        colHeure.setPrefWidth(140);
+        colHeure.setPrefWidth(130);
 
-        // nouvelle colonne : duree de stationnement
-        // calcule combien de temps le vehicule est gare (ex: "2h 30min")
+        // colonne duree de stationnement
         TableColumn<VehiculeData, String> colDuree = new TableColumn<>("Duree");
         colDuree.setCellValueFactory(new PropertyValueFactory<>("duree"));
-        colDuree.setPrefWidth(100);
+        colDuree.setPrefWidth(90);
         colDuree.setCellFactory(column -> new TableCell<VehiculeData, String>() {
             @Override
             protected void updateItem(String item, boolean empty) {
                 super.updateItem(item, empty);
-                if (empty || item == null || item.equals("-")) {
-                    setText(null);
-                    setStyle("");
-                } else {
-                    setText(item);
-                    // plus de 3h -> orange, plus de 8h -> rouge, sinon normal
-                    if (item.contains("h")) {
-                        try {
-                            int heures = Integer.parseInt(item.split("h")[0].trim());
-                            if (heures >= 8)
-                                setStyle("-fx-background-color: #FFCDD2; -fx-text-fill: #C62828;");
-                            else if (heures >= 3)
-                                setStyle("-fx-background-color: #FFF9C4; -fx-text-fill: #F57F17;");
-                            else
-                                setStyle("-fx-background-color: #C8E6C9; -fx-text-fill: #2E7D32;");
-                        } catch (Exception ignored) {
-                            setStyle("");
-                        }
-                    }
-                }
+                if (empty || item == null || item.equals("-")) { setText(null); setStyle(""); return; }
+                setText(item);
+                try {
+                    int h = Integer.parseInt(item.split("h")[0].trim());
+                    if (h >= 8)      setStyle("-fx-background-color: #FFCDD2; -fx-text-fill: #C62828;");
+                    else if (h >= 3) setStyle("-fx-background-color: #FFF9C4; -fx-text-fill: #F57F17;");
+                    else             setStyle("-fx-background-color: #C8E6C9; -fx-text-fill: #2E7D32;");
+                } catch (Exception ignored) { setStyle(""); }
             }
         });
 
-        tableView.getColumns().addAll(colPlaque, colProp, colType, colPlace, colHeure, colDuree);
+        tableView.getColumns().addAll(colPlaque, colProp, colClient, colType, colPlace, colHeure, colDuree);
 
         HBox actionButtons = new HBox(10);
 
@@ -263,20 +291,20 @@ public class VehiculeView {
 
         Button btnRefresh = new Button("Actualiser");
         btnRefresh.setStyle("-fx-background-color: #9E9E9E; -fx-text-fill: white;");
-        btnRefresh.setOnAction(e -> {
-            loadFromDatabase();
-            updateStats();
-            showInfoMessage("Tableau rechargé depuis la BDD");
-        });
+        btnRefresh.setOnAction(e -> { loadFromDatabase(); updateStats(); showInfoMessage("Tableau rechargé"); });
 
         actionButtons.getChildren().addAll(btnSortir, btnRefresh);
 
         tableBox.getChildren().addAll(tableTitle, searchBox, tableView, actionButtons);
         VBox.setVgrow(tableView, Priority.ALWAYS);
-
         return tableBox;
     }
 
+    /**
+     * Enregistre l'entree d'un vehicule
+     * Si un client est selectionne, le vehicule lui est lie (client_id)
+     * C'est ce lien qui permet ensuite de voir la place du client dans ClientView
+     */
     private void addVehicule() {
         String plaque = plaqueField.getText().trim().toUpperCase();
         String proprietaire = proprietaireField.getText().trim();
@@ -291,12 +319,17 @@ public class VehiculeView {
             return;
         }
 
-        // polymorphisme - on cree la bonne sous-classe selon le type choisi
+        // recuperer le client selectionne (peut etre null = client occasionnel)
+        Client clientSelectionne = clientComboBox.getValue();
+        int clientId = clientSelectionne != null ? clientSelectionne.getId() : 0;
+
+        // polymorphisme - on cree la bonne sous-classe selon le type
+        // on passe maintenant le clientId au constructeur pour lier le vehicule
         Vehicle vehicle;
         switch (type) {
-            case "Moto":   vehicle = new Moto(plaque, proprietaire);   break;
-            case "Camion": vehicle = new Camion(plaque, proprietaire); break;
-            default:       vehicle = new Car(plaque, proprietaire);    break;
+            case "Moto":   vehicle = new Moto(plaque, proprietaire, clientId);   break;
+            case "Camion": vehicle = new Camion(plaque, proprietaire, clientId); break;
+            default:       vehicle = new Car(plaque, proprietaire, clientId);    break;
         }
 
         ParkingSpot placeLibre = parkingService.trouverPlaceLibre();
@@ -308,7 +341,9 @@ public class VehiculeView {
         boolean succes = parkingService.entrerVehicule(vehicle, placeLibre.getId());
 
         if (succes) {
-            showSuccessMessage(plaque + " gare a la place " + placeLibre.getSpotNumber());
+            String msg = plaque + " gare a la place " + placeLibre.getSpotNumber();
+            if (clientSelectionne != null) msg += " (Client : " + clientSelectionne.getNomComplet() + ")";
+            showSuccessMessage(msg);
             clearForm();
             loadFromDatabase();
             updateStats();
@@ -319,7 +354,6 @@ public class VehiculeView {
 
     private void faireSortir() {
         VehiculeData selected = tableView.getSelectionModel().getSelectedItem();
-
         if (selected == null) {
             showErrorMessage("Veuillez selectionner un vehicule a faire sortir");
             return;
@@ -328,11 +362,12 @@ public class VehiculeView {
         Alert alert = new Alert(Alert.AlertType.CONFIRMATION);
         alert.setTitle("Confirmation de sortie");
         alert.setHeaderText("Enregistrer la sortie ?");
-        alert.setContentText("Vehicule : " + selected.getImmatriculation() + "\nPlace : " + selected.getPlace() + "\nDuree : " + selected.getDuree());
+        alert.setContentText("Vehicule : " + selected.getImmatriculation()
+                + "\nPlace : " + selected.getPlace()
+                + "\nDuree : " + selected.getDuree());
 
         if (alert.showAndWait().get() == ButtonType.OK) {
             boolean succes = parkingService.sortirVehicule(selected.getId());
-
             if (succes) {
                 showSuccessMessage(selected.getImmatriculation() + " sorti - place liberee");
                 loadFromDatabase();
@@ -344,74 +379,56 @@ public class VehiculeView {
     }
 
     private void searchVehicule(String query) {
-        if (query.isEmpty()) {
-            loadFromDatabase();
-            return;
-        }
+        if (query.isEmpty()) { loadFromDatabase(); return; }
         List<Vehicle> resultats = parkingService.getVehicleDAO().searchByPlate(query);
         vehiculesList.clear();
-        for (Vehicle v : resultats) {
-            vehiculesList.add(convertToVehiculeData(v, getSpotNumber(v.getParkingSpotId())));
-        }
+        for (Vehicle v : resultats) vehiculesList.add(convertToVehiculeData(v));
     }
 
     private void loadFromDatabase() {
         List<Vehicle> vehiculesGares = parkingService.getVehicleDAO().getCurrentlyParked();
         vehiculesList.clear();
-        for (Vehicle v : vehiculesGares) {
-            vehiculesList.add(convertToVehiculeData(v, getSpotNumber(v.getParkingSpotId())));
-        }
+        for (Vehicle v : vehiculesGares) vehiculesList.add(convertToVehiculeData(v));
     }
 
-    private VehiculeData convertToVehiculeData(Vehicle v, String spotNumber) {
+    private VehiculeData convertToVehiculeData(Vehicle v) {
         String heureEntree = v.getEntryTime() != null
                 ? v.getEntryTime().format(DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm"))
                 : "-";
 
-        // calcul de la duree de stationnement
-        // on compare l'heure d'entree avec l'heure actuelle
         String duree = "-";
         if (v.getEntryTime() != null && v.getExitTime() == null) {
             duree = calculerDuree(v.getEntryTime());
         }
 
+        // on recupere le nom du client lie au vehicule
+        String nomClient = "-";
+        if (v.getClientId() > 0) {
+            Client c = clientDAO.getById(v.getClientId());
+            if (c != null) nomClient = c.getNomComplet();
+        }
+
+        String spotNumber = "-";
+        if (v.getParkingSpotId() > 0) {
+            ParkingSpot spot = parkingService.getSpotDAO().getById(v.getParkingSpotId());
+            if (spot != null) spotNumber = spot.getSpotNumber();
+        }
+
         return new VehiculeData(
-                v.getId(),
-                v.getPlateNumber(),
-                v.getOwnerName(),
-                v.getVehicleType().name(),
-                spotNumber,
-                heureEntree,
-                duree
+                v.getId(), v.getPlateNumber(), v.getOwnerName(),
+                v.getVehicleType().name(), spotNumber, heureEntree, duree, nomClient
         );
     }
 
-    /**
-     * Calcule la duree entre l'heure d'entree et maintenant
-     * Retourne un String lisible ex: "2h 30min" ou "45min"
-     */
     private String calculerDuree(LocalDateTime entree) {
         Duration duree = Duration.between(entree, LocalDateTime.now());
         long totalMinutes = duree.toMinutes();
-
         if (totalMinutes < 1) return "< 1min";
-
         long heures = totalMinutes / 60;
         long minutes = totalMinutes % 60;
-
-        if (heures == 0) {
-            return minutes + "min";
-        } else if (minutes == 0) {
-            return heures + "h";
-        } else {
-            return heures + "h " + minutes + "min";
-        }
-    }
-
-    private String getSpotNumber(int spotId) {
-        if (spotId <= 0) return "-";
-        ParkingSpot spot = parkingService.getSpotDAO().getById(spotId);
-        return spot != null ? spot.getSpotNumber() : "?";
+        if (heures == 0)      return minutes + "min";
+        else if (minutes == 0) return heures + "h";
+        else                  return heures + "h " + minutes + "min";
     }
 
     private void updateStats() {
@@ -424,6 +441,8 @@ public class VehiculeView {
         plaqueField.clear();
         proprietaireField.clear();
         typeComboBox.setValue(null);
+        clientComboBox.setValue(null);
+        chargerClientsComboBox();
     }
 
     private void backToDashboard() {
@@ -436,15 +455,11 @@ public class VehiculeView {
 
     public static class VehiculeData {
         private int id;
-        private String immatriculation;
-        private String proprietaire;
-        private String type;
-        private String place;
-        private String heureEntree;
-        private String duree; // nouveau champ : duree de stationnement
+        private String immatriculation, proprietaire, type, place, heureEntree, duree, nomClient;
 
         public VehiculeData(int id, String immatriculation, String proprietaire,
-                            String type, String place, String heureEntree, String duree) {
+                            String type, String place, String heureEntree,
+                            String duree, String nomClient) {
             this.id = id;
             this.immatriculation = immatriculation;
             this.proprietaire = proprietaire;
@@ -452,6 +467,7 @@ public class VehiculeView {
             this.place = place;
             this.heureEntree = heureEntree;
             this.duree = duree;
+            this.nomClient = nomClient;
         }
 
         public int getId()                 { return id; }
@@ -461,5 +477,6 @@ public class VehiculeView {
         public String getPlace()           { return place; }
         public String getHeureEntree()     { return heureEntree; }
         public String getDuree()           { return duree; }
+        public String getNomClient()       { return nomClient; }
     }
 }

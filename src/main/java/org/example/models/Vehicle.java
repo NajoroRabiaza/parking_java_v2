@@ -19,16 +19,28 @@ public abstract class Vehicle extends BaseEntity {
     private LocalDateTime exitTime;
     private int parkingSpotId;
 
+    // lien avec le client proprietaire du vehicule
+    // client_id = 0 signifie "client non identifie" (client occasionnel sans compte)
+    private int clientId;
+
     public Vehicle(String plateNumber, String ownerName) {
         this.plateNumber = plateNumber;
         this.ownerName = ownerName;
         this.entryTime = LocalDateTime.now();
+        this.clientId = 0; // pas de client lie par defaut
+    }
+
+    // constructeur avec client - pour lier le vehicule a un client existant
+    public Vehicle(String plateNumber, String ownerName, int clientId) {
+        this.plateNumber = plateNumber;
+        this.ownerName = ownerName;
+        this.entryTime = LocalDateTime.now();
+        this.clientId = clientId;
     }
 
     // methode abstraite - chaque sous-classe retourne son type
     public abstract VehicleType getVehicleType();
 
-    // methode heritee de BaseEntity
     @Override
     public String getDescription() {
         return "Vehicule [" + plateNumber + "] - " + getVehicleType() + " - " + ownerName;

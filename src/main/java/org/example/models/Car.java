@@ -23,3 +23,7 @@ public class Car extends Vehicle {
         return VehicleType.VOITURE;
     }
 }
+    // constructeur avec client_id pour lier le vehicule a un client
+    public Car(String plateNumber, String ownerName, int clientId) {
+        super(plateNumber, ownerName, clientId);
+    }

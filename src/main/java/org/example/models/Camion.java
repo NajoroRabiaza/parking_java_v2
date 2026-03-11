@@ -22,3 +22,7 @@ public class Camion extends Vehicle {
         return VehicleType.CAMION;
     }
 }
+    // constructeur avec client_id pour lier le vehicule a un client
+    public Camion(String plateNumber, String ownerName, int clientId) {
+        super(plateNumber, ownerName, clientId);
+    }

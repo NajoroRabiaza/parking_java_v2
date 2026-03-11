@@ -22,3 +22,7 @@ public class Moto extends Vehicle {
         return VehicleType.MOTO;
     }
 }
+    // constructeur avec client_id pour lier le vehicule a un client
+    public Moto(String plateNumber, String ownerName, int clientId) {
+        super(plateNumber, ownerName, clientId);
+    }

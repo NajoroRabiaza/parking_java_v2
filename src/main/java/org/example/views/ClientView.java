@@ -1,5 +1,9 @@
 package org.example.views;
 
+import org.example.dao.ClientDAO;
+import org.example.dao.VehicleDAO;
+import org.example.models.Client;
+import org.example.models.Vehicle;
 import org.example.utils.SessionManager;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
@@ -15,17 +19,24 @@ import javafx.scene.text.FontWeight;
 import javafx.stage.Stage;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
+import java.util.List;
 
 /**
- * Interface de gestion des clients et abonnements
- * Les données sont gardées en mémoire via une liste STATIQUE
- * → la liste survit quand on quitte et revient dans la vue
- * Pour une vraie persistance il faudrait un ClientDAO + une table "clients" en BDD
+ * Interface de gestion des clients
+ * Maintenant reliee a la vraie BDD via ClientDAO
+ *
+ * RELATION : Client (1) ----> (N) Vehicle ----> (1) ParkingSpot
+ * Un client peut avoir plusieurs vehicules dans l'historique
+ * La colonne "Place actuelle" montre la place occupee en ce moment
+ * en passant par la relation clients → vehicles → parking_spots
  */
 public class ClientView {
 
     private Stage stage;
+    private ClientDAO clientDAO;
+    private VehicleDAO vehicleDAO;
 
+    // champs du formulaire
     private TextField nomField;
     private TextField prenomField;
     private TextField telephoneField;
@@ -35,36 +46,31 @@ public class ClientView {
     private DatePicker dateFinPicker;
     private TextField numeroAbonnementField;
 
+    // tableau principal
     private TableView<ClientData> tableView;
+    private ObservableList<ClientData> clientsList;
     private TextField searchField;
     private ComboBox<String> filterTypeComboBox;
 
     private Label messageLabel;
     private Label statsLabel;
 
-    // STATIC = une seule liste pour toute l'application
-    // elle n'est pas réinitialisée quand on ferme et rouvre la vue
-    // les suppressions et ajouts sont donc gardés pendant toute la session
-    private static ObservableList<ClientData> clientsList = null;
+    // pour garder l'id du client selectionne quand on modifie
+    private int clientIdEnCours = -1;
 
     public ClientView(Stage stage) {
         this.stage = stage;
-
-        // on initialise la liste une seule fois
-        // si elle existe déjà (on est revenus dans la vue), on la garde telle quelle
-        if (clientsList == null) {
-            clientsList = FXCollections.observableArrayList();
-            loadSampleData(); // données de départ chargées une seule fois
-        }
-
+        this.clientsList = FXCollections.observableArrayList();
+        this.clientDAO = new ClientDAO();
+        this.vehicleDAO = new VehicleDAO();
         initializeUI();
+        loadFromDatabase();
         updateStats();
     }
 
     private void initializeUI() {
         BorderPane mainLayout = new BorderPane();
         mainLayout.setPadding(new Insets(15));
-
         mainLayout.setTop(createHeader());
 
         VBox formSection = createFormSection();
@@ -78,24 +84,23 @@ public class ClientView {
         HBox centerLayout = new HBox(20);
         centerLayout.getChildren().addAll(formScroll, tableSection);
         HBox.setHgrow(tableSection, Priority.ALWAYS);
-
         mainLayout.setCenter(centerLayout);
 
-        Scene scene = new Scene(mainLayout, 1300, 700);
+        Scene scene = new Scene(mainLayout, 1350, 700);
         stage.setScene(scene);
-        stage.setTitle("Gestion des Clients et Abonnements");
+        stage.setTitle("Gestion des Clients");
         stage.show();
     }
 
     private VBox createHeader() {
         VBox header = new VBox(10);
-        header.setPadding(new Insets(0, 0, 20, 0));
+        header.setPadding(new Insets(0, 0, 15, 0));
 
-        Label titleLabel = new Label("Gestion des Clients et Abonnements");
+        Label titleLabel = new Label("Gestion des Clients");
         titleLabel.setFont(Font.font("Arial", FontWeight.BOLD, 28));
         titleLabel.setTextFill(Color.DARKORANGE);
 
-        Button btnBack = new Button("← Retour au Dashboard");
+        Button btnBack = new Button("<- Retour au Dashboard");
         btnBack.setStyle("-fx-background-color: #757575; -fx-text-fill: white;");
         btnBack.setOnAction(e -> backToDashboard());
 
@@ -120,18 +125,18 @@ public class ClientView {
         formBox.setStyle("-fx-background-color: #fff3e0; -fx-background-radius: 10;");
         formBox.setPrefWidth(380);
 
-        Label formTitle = new Label("Ajouter/Modifier un client");
+        Label formTitle = new Label("Ajouter / Modifier un client");
         formTitle.setFont(Font.font("Arial", FontWeight.BOLD, 18));
 
         Label lblNom = new Label("Nom * :");
         nomField = new TextField();
         nomField.setPromptText("Nom de famille");
 
-        Label lblPrenom = new Label("Prénom * :");
+        Label lblPrenom = new Label("Prenom * :");
         prenomField = new TextField();
-        prenomField.setPromptText("Prénom");
+        prenomField.setPromptText("Prenom");
 
-        Label lblTel = new Label("Téléphone * :");
+        Label lblTel = new Label("Telephone * :");
         telephoneField = new TextField();
         telephoneField.setPromptText("Ex: 0612345678");
 
@@ -141,18 +146,18 @@ public class ClientView {
 
         Label lblType = new Label("Type d'abonnement * :");
         typeAbonnementComboBox = new ComboBox<>();
-        typeAbonnementComboBox.getItems().addAll("Occasionnel", "Abonné Mensuel", "Abonné Annuel", "Abonné VIP");
-        typeAbonnementComboBox.setPromptText("Sélectionner un type");
+        typeAbonnementComboBox.getItems().addAll("Occasionnel", "Abonne Mensuel", "Abonne Annuel", "Abonne VIP");
+        typeAbonnementComboBox.setPromptText("Selectionner un type");
         typeAbonnementComboBox.setPrefWidth(330);
         typeAbonnementComboBox.setOnAction(e -> handleTypeChange());
 
-        Label lblNumero = new Label("N° Abonnement :");
+        Label lblNumero = new Label("N Abonnement :");
         numeroAbonnementField = new TextField();
-        numeroAbonnementField.setPromptText("Généré automatiquement");
+        numeroAbonnementField.setPromptText("Genere automatiquement");
         numeroAbonnementField.setEditable(false);
         numeroAbonnementField.setStyle("-fx-background-color: #f0f0f0;");
 
-        Label lblDebut = new Label("Date début :");
+        Label lblDebut = new Label("Date debut :");
         dateDebutPicker = new DatePicker();
         dateDebutPicker.setValue(LocalDate.now());
         dateDebutPicker.setPrefWidth(330);
@@ -163,17 +168,17 @@ public class ClientView {
 
         HBox buttonBox = new HBox(10);
 
-        Button btnAdd = new Button("Ajouter");
-        btnAdd.setStyle("-fx-background-color: #FF9800; -fx-text-fill: white; -fx-font-weight: bold;");
-        btnAdd.setPrefWidth(130);
-        btnAdd.setOnAction(e -> addClient());
+        Button btnSave = new Button("Enregistrer");
+        btnSave.setStyle("-fx-background-color: #FF9800; -fx-text-fill: white; -fx-font-weight: bold;");
+        btnSave.setPrefWidth(130);
+        btnSave.setOnAction(e -> saveClient());
 
-        Button btnClear = new Button("Effacer");
+        Button btnClear = new Button("Annuler");
         btnClear.setStyle("-fx-background-color: #9E9E9E; -fx-text-fill: white;");
         btnClear.setPrefWidth(130);
         btnClear.setOnAction(e -> clearForm());
 
-        buttonBox.getChildren().addAll(btnAdd, btnClear);
+        buttonBox.getChildren().addAll(btnSave, btnClear);
 
         formBox.getChildren().addAll(
                 formTitle, new Separator(),
@@ -197,15 +202,15 @@ public class ClientView {
         LocalDate debut = dateDebutPicker.getValue();
         if (debut == null) debut = LocalDate.now();
         switch (type) {
-            case "Abonné Mensuel":
+            case "Abonne Mensuel":
                 dateFinPicker.setValue(debut.plusMonths(1));
                 numeroAbonnementField.setText("ABM-" + System.currentTimeMillis() % 100000);
                 break;
-            case "Abonné Annuel":
+            case "Abonne Annuel":
                 dateFinPicker.setValue(debut.plusYears(1));
                 numeroAbonnementField.setText("ABA-" + System.currentTimeMillis() % 100000);
                 break;
-            case "Abonné VIP":
+            case "Abonne VIP":
                 dateFinPicker.setValue(debut.plusYears(1));
                 numeroAbonnementField.setText("VIP-" + System.currentTimeMillis() % 100000);
                 break;
@@ -227,13 +232,13 @@ public class ClientView {
 
         Label lblSearch = new Label("Rechercher :");
         searchField = new TextField();
-        searchField.setPromptText("Nom, prénom ou téléphone...");
+        searchField.setPromptText("Nom, prenom ou telephone...");
         searchField.setPrefWidth(250);
         searchField.textProperty().addListener((obs, oldVal, newVal) -> searchClient(newVal));
 
         Label lblFilter = new Label("Filtrer par type :");
         filterTypeComboBox = new ComboBox<>();
-        filterTypeComboBox.getItems().addAll("Tous", "Occasionnel", "Abonné Mensuel", "Abonné Annuel", "Abonné VIP");
+        filterTypeComboBox.getItems().addAll("Tous", "Occasionnel", "Abonne Mensuel", "Abonne Annuel", "Abonne VIP");
         filterTypeComboBox.setValue("Tous");
         filterTypeComboBox.setPrefWidth(150);
         filterTypeComboBox.setOnAction(e -> filterByType());
@@ -243,31 +248,23 @@ public class ClientView {
         tableView = new TableView<>();
         tableView.setItems(clientsList);
 
-        TableColumn<ClientData, String> colNom    = new TableColumn<>("Nom");
+        TableColumn<ClientData, String> colNom = new TableColumn<>("Nom");
         colNom.setCellValueFactory(new PropertyValueFactory<>("nom"));
-        colNom.setPrefWidth(120);
+        colNom.setPrefWidth(110);
 
-        TableColumn<ClientData, String> colPrenom = new TableColumn<>("Prénom");
+        TableColumn<ClientData, String> colPrenom = new TableColumn<>("Prenom");
         colPrenom.setCellValueFactory(new PropertyValueFactory<>("prenom"));
-        colPrenom.setPrefWidth(120);
+        colPrenom.setPrefWidth(110);
 
-        TableColumn<ClientData, String> colTel    = new TableColumn<>("Téléphone");
+        TableColumn<ClientData, String> colTel = new TableColumn<>("Telephone");
         colTel.setCellValueFactory(new PropertyValueFactory<>("telephone"));
-        colTel.setPrefWidth(120);
+        colTel.setPrefWidth(110);
 
-        TableColumn<ClientData, String> colEmail  = new TableColumn<>("Email");
-        colEmail.setCellValueFactory(new PropertyValueFactory<>("email"));
-        colEmail.setPrefWidth(180);
-
-        TableColumn<ClientData, String> colType   = new TableColumn<>("Type");
+        TableColumn<ClientData, String> colType = new TableColumn<>("Abonnement");
         colType.setCellValueFactory(new PropertyValueFactory<>("typeAbonnement"));
-        colType.setPrefWidth(130);
+        colType.setPrefWidth(120);
 
-        TableColumn<ClientData, String> colNumero = new TableColumn<>("N° Abonnement");
-        colNumero.setCellValueFactory(new PropertyValueFactory<>("numeroAbonnement"));
-        colNumero.setPrefWidth(120);
-
-        TableColumn<ClientData, String> colDateFin = new TableColumn<>("Date fin");
+        TableColumn<ClientData, String> colDateFin = new TableColumn<>("Expire le");
         colDateFin.setCellValueFactory(new PropertyValueFactory<>("dateFin"));
         colDateFin.setPrefWidth(100);
         colDateFin.setCellFactory(column -> new TableCell<ClientData, String>() {
@@ -275,32 +272,55 @@ public class ClientView {
             protected void updateItem(String item, boolean empty) {
                 super.updateItem(item, empty);
                 if (empty || item == null || item.equals("-")) {
-                    setText(null);
-                    setStyle("");
+                    setText(null); setStyle("");
                 } else {
                     setText(item);
                     try {
-                        LocalDate dateFin = LocalDate.parse(item, DateTimeFormatter.ofPattern("dd/MM/yyyy"));
-                        if (dateFin.isBefore(LocalDate.now()))
+                        LocalDate d = LocalDate.parse(item, DateTimeFormatter.ofPattern("dd/MM/yyyy"));
+                        if (d.isBefore(LocalDate.now()))
                             setStyle("-fx-background-color: #FFCDD2; -fx-text-fill: #C62828;");
-                        else if (dateFin.isBefore(LocalDate.now().plusDays(7)))
+                        else if (d.isBefore(LocalDate.now().plusDays(7)))
                             setStyle("-fx-background-color: #FFF9C4; -fx-text-fill: #F57F17;");
                         else
                             setStyle("-fx-background-color: #C8E6C9; -fx-text-fill: #2E7D32;");
-                    } catch (Exception e) {
-                        setStyle("");
-                    }
+                    } catch (Exception ignored) { setStyle(""); }
                 }
             }
         });
 
-        tableView.getColumns().addAll(colNom, colPrenom, colTel, colEmail, colType, colNumero, colDateFin);
+        // === COLONNE CLE : Place actuelle ===
+        // C'est la colonne qui montre la relation Client -> Vehicule -> Place
+        // Elle interroge la BDD via ClientDAO.getPlaceActuelleByClientId()
+        TableColumn<ClientData, String> colPlace = new TableColumn<>("Place actuelle");
+        colPlace.setCellValueFactory(new PropertyValueFactory<>("placeActuelle"));
+        colPlace.setPrefWidth(110);
+        colPlace.setCellFactory(column -> new TableCell<ClientData, String>() {
+            @Override
+            protected void updateItem(String item, boolean empty) {
+                super.updateItem(item, empty);
+                if (empty || item == null || item.equals("-")) {
+                    setText("Non gare");
+                    setStyle("-fx-text-fill: #9E9E9E;");
+                } else {
+                    setText(item);
+                    // vert = le client est actuellement gare
+                    setStyle("-fx-background-color: #C8E6C9; -fx-text-fill: #2E7D32; -fx-font-weight: bold;");
+                }
+            }
+        });
+
+        // colonne : nb de visites (historique vehicules du client)
+        TableColumn<ClientData, String> colVisites = new TableColumn<>("Nb visites");
+        colVisites.setCellValueFactory(new PropertyValueFactory<>("nbVisites"));
+        colVisites.setPrefWidth(80);
+
+        tableView.getColumns().addAll(colNom, colPrenom, colTel, colType, colDateFin, colPlace, colVisites);
 
         HBox actionButtons = new HBox(10);
 
         Button btnModify = new Button("Modifier");
         btnModify.setStyle("-fx-background-color: #2196F3; -fx-text-fill: white;");
-        btnModify.setOnAction(e -> modifyClient());
+        btnModify.setOnAction(e -> chargerClientDansFormulaire());
 
         Button btnDelete = new Button("Supprimer");
         btnDelete.setStyle("-fx-background-color: #F44336; -fx-text-fill: white;");
@@ -310,14 +330,22 @@ public class ClientView {
         btnRenew.setStyle("-fx-background-color: #4CAF50; -fx-text-fill: white;");
         btnRenew.setOnAction(e -> renewAbonnement());
 
-        actionButtons.getChildren().addAll(btnModify, btnDelete, btnRenew);
+        Button btnRefresh = new Button("Actualiser");
+        btnRefresh.setStyle("-fx-background-color: #9E9E9E; -fx-text-fill: white;");
+        btnRefresh.setOnAction(e -> { loadFromDatabase(); updateStats(); showInfoMessage("Tableau rechargé"); });
+
+        actionButtons.getChildren().addAll(btnModify, btnDelete, btnRenew, btnRefresh);
 
         tableBox.getChildren().addAll(tableTitle, searchBox, tableView, actionButtons);
         VBox.setVgrow(tableView, Priority.ALWAYS);
         return tableBox;
     }
 
-    private void addClient() {
+    /**
+     * Enregistre un client nouveau ou modifie un client existant
+     * Si clientIdEnCours == -1 → creation, sinon → mise a jour
+     */
+    private void saveClient() {
         String nom = nomField.getText().trim();
         String prenom = prenomField.getText().trim();
         String telephone = telephoneField.getText().trim();
@@ -325,147 +353,245 @@ public class ClientView {
         String type = typeAbonnementComboBox.getValue();
         String numero = numeroAbonnementField.getText();
         LocalDate dateFin = dateFinPicker.getValue();
+        LocalDate dateDebut = dateDebutPicker.getValue();
 
         if (nom.isEmpty() || prenom.isEmpty() || telephone.isEmpty() || type == null) {
             showErrorMessage("Veuillez remplir tous les champs obligatoires (*)");
             return;
         }
         if (telephone.length() < 10) {
-            showErrorMessage("Le numéro de téléphone doit contenir au moins 10 chiffres");
+            showErrorMessage("Le telephone doit contenir au moins 10 chiffres");
             return;
         }
         if (!email.isEmpty() && !email.contains("@")) {
             showErrorMessage("L'email n'est pas valide");
             return;
         }
-        for (ClientData c : clientsList) {
-            if (c.getTelephone().equals(telephone)) {
-                showErrorMessage("Un client avec ce numéro de téléphone existe déjà !");
+
+        String dateDebutStr  = dateDebut != null  ? dateDebut.toString()  : LocalDate.now().toString();
+        String dateFinStr    = dateFin   != null  ? dateFin.toString()    : null;
+
+        if (clientIdEnCours == -1) {
+            // CREATION
+            // vérifier que le telephone n'existe pas deja
+            if (clientDAO.getByTelephone(telephone) != null) {
+                showErrorMessage("Un client avec ce numero de telephone existe deja !");
                 return;
             }
+            Client client = new Client(nom, prenom, telephone, email, type, numero, dateDebutStr, dateFinStr);
+            boolean succes = clientDAO.add(client);
+            if (succes) {
+                showSuccessMessage("Client " + prenom + " " + nom + " ajoute !");
+                clearForm();
+                loadFromDatabase();
+                updateStats();
+            } else {
+                showErrorMessage("Erreur lors de l'ajout en BDD");
+            }
+        } else {
+            // MODIFICATION
+            Client client = clientDAO.getById(clientIdEnCours);
+            if (client == null) { showErrorMessage("Client introuvable"); return; }
+            client.setNom(nom);
+            client.setPrenom(prenom);
+            client.setTelephone(telephone);
+            client.setEmail(email);
+            client.setTypeAbonnement(type);
+            client.setNumeroAbonnement(numero);
+            client.setDateDebut(dateDebutStr);
+            client.setDateFin(dateFinStr);
+            boolean succes = clientDAO.update(client);
+            if (succes) {
+                showSuccessMessage("Client " + prenom + " " + nom + " modifie !");
+                clearForm();
+                loadFromDatabase();
+                updateStats();
+            } else {
+                showErrorMessage("Erreur lors de la modification");
+            }
         }
-
-        String dateFinStr = dateFin != null ? dateFin.format(DateTimeFormatter.ofPattern("dd/MM/yyyy")) : "-";
-        clientsList.add(new ClientData(nom, prenom, telephone, email, type, numero, dateFinStr));
-        showSuccessMessage("Client ajouté avec succès !");
-        clearForm();
-        updateStats();
     }
 
-    private void modifyClient() {
+    /**
+     * Charge les donnees du client selectionne dans le formulaire pour modification
+     */
+    private void chargerClientDansFormulaire() {
         ClientData selected = tableView.getSelectionModel().getSelectedItem();
         if (selected == null) {
-            showErrorMessage("Veuillez sélectionner un client à modifier");
+            showErrorMessage("Veuillez selectionner un client a modifier");
             return;
         }
-        nomField.setText(selected.getNom());
-        prenomField.setText(selected.getPrenom());
-        telephoneField.setText(selected.getTelephone());
-        emailField.setText(selected.getEmail());
-        typeAbonnementComboBox.setValue(selected.getTypeAbonnement());
-        numeroAbonnementField.setText(selected.getNumeroAbonnement());
-        if (!selected.getDateFin().equals("-")) {
-            try {
-                dateFinPicker.setValue(LocalDate.parse(selected.getDateFin(), DateTimeFormatter.ofPattern("dd/MM/yyyy")));
-            } catch (Exception ignored) {}
+
+        Client client = clientDAO.getById(selected.getId());
+        if (client == null) return;
+
+        // on garde l'id pour savoir qu'on est en mode modification
+        clientIdEnCours = client.getId();
+
+        nomField.setText(client.getNom());
+        prenomField.setText(client.getPrenom());
+        telephoneField.setText(client.getTelephone());
+        emailField.setText(client.getEmail() != null ? client.getEmail() : "");
+        typeAbonnementComboBox.setValue(client.getTypeAbonnement());
+        numeroAbonnementField.setText(client.getNumeroAbonnement() != null ? client.getNumeroAbonnement() : "");
+
+        if (client.getDateDebut() != null) {
+            try { dateDebutPicker.setValue(LocalDate.parse(client.getDateDebut())); } catch (Exception ignored) {}
         }
-        showInfoMessage("Modifiez les champs et cliquez sur 'Ajouter' pour sauvegarder");
+        if (client.getDateFin() != null) {
+            try { dateFinPicker.setValue(LocalDate.parse(client.getDateFin())); } catch (Exception ignored) {}
+        }
+
+        showInfoMessage("Mode modification - cliquez sur Enregistrer pour sauvegarder");
     }
 
     private void deleteClient() {
         ClientData selected = tableView.getSelectionModel().getSelectedItem();
         if (selected == null) {
-            showErrorMessage("Veuillez sélectionner un client à supprimer");
+            showErrorMessage("Veuillez selectionner un client a supprimer");
             return;
         }
+
+        // on refuse de supprimer un client actuellement gare dans le parking
+        if (!selected.getPlaceActuelle().equals("-")) {
+            showErrorMessage("Impossible de supprimer : " + selected.getNomComplet()
+                    + " est actuellement gare a la place " + selected.getPlaceActuelle() + " !");
+            return;
+        }
+
         Alert alert = new Alert(Alert.AlertType.CONFIRMATION);
-        alert.setTitle("Confirmation");
+        alert.setTitle("Confirmer la suppression");
         alert.setHeaderText("Supprimer le client ?");
-        alert.setContentText("Voulez-vous vraiment supprimer " + selected.getPrenom() + " " + selected.getNom() + " ?");
+        alert.setContentText("Supprimer " + selected.getNomComplet()
+                + " ?\nSon historique de visites sera conserve en BDD.");
+
         if (alert.showAndWait().get() == ButtonType.OK) {
-            clientsList.remove(selected);
-            showSuccessMessage("Client supprimé");
-            updateStats();
+            boolean succes = clientDAO.delete(selected.getId());
+            if (succes) {
+                showSuccessMessage("Client supprime");
+                loadFromDatabase();
+                updateStats();
+            } else {
+                showErrorMessage("Erreur lors de la suppression");
+            }
         }
     }
 
     private void renewAbonnement() {
         ClientData selected = tableView.getSelectionModel().getSelectedItem();
         if (selected == null) {
-            showErrorMessage("Veuillez sélectionner un client");
+            showErrorMessage("Veuillez selectionner un client");
             return;
         }
         if (selected.getTypeAbonnement().equals("Occasionnel")) {
-            showErrorMessage("Les clients occasionnels n'ont pas d'abonnement à renouveler");
+            showErrorMessage("Les clients occasionnels n'ont pas d'abonnement a renouveler");
             return;
         }
-        LocalDate nouvelleDateFin = selected.getTypeAbonnement().contains("Mensuel")
+
+        Client client = clientDAO.getById(selected.getId());
+        if (client == null) return;
+
+        LocalDate nouvelleDateFin = client.getTypeAbonnement().contains("Mensuel")
                 ? LocalDate.now().plusMonths(1)
                 : LocalDate.now().plusYears(1);
+
         Alert alert = new Alert(Alert.AlertType.CONFIRMATION);
         alert.setTitle("Renouveler l'abonnement");
-        alert.setHeaderText("Client : " + selected.getPrenom() + " " + selected.getNom());
-        alert.setContentText("Nouvelle date de fin : " + nouvelleDateFin.format(DateTimeFormatter.ofPattern("dd/MM/yyyy")));
+        alert.setHeaderText("Client : " + client.getNomComplet());
+        alert.setContentText("Nouvelle date de fin : " + nouvelleDateFin);
+
         if (alert.showAndWait().get() == ButtonType.OK) {
-            selected.setDateFin(nouvelleDateFin.format(DateTimeFormatter.ofPattern("dd/MM/yyyy")));
-            tableView.refresh();
-            showSuccessMessage("Abonnement renouvelé jusqu'au " + nouvelleDateFin.format(DateTimeFormatter.ofPattern("dd/MM/yyyy")));
+            client.setDateFin(nouvelleDateFin.toString());
+            boolean succes = clientDAO.update(client);
+            if (succes) {
+                showSuccessMessage("Abonnement renouvele jusqu'au " + nouvelleDateFin);
+                loadFromDatabase();
+            } else {
+                showErrorMessage("Erreur lors du renouvellement");
+            }
         }
     }
 
     private void searchClient(String query) {
         if (query.isEmpty()) {
-            tableView.setItems(clientsList);
+            loadFromDatabase();
             return;
         }
-        ObservableList<ClientData> filtered = FXCollections.observableArrayList();
-        String lq = query.toLowerCase();
-        for (ClientData c : clientsList) {
-            if (c.getNom().toLowerCase().contains(lq)
-                    || c.getPrenom().toLowerCase().contains(lq)
-                    || c.getTelephone().contains(query)) {
-                filtered.add(c);
-            }
+        List<Client> resultats = clientDAO.searchByName(query);
+        clientsList.clear();
+        for (Client c : resultats) {
+            clientsList.add(convertToClientData(c));
         }
-        tableView.setItems(filtered);
     }
 
     private void filterByType() {
         String sel = filterTypeComboBox.getValue();
-        if (sel.equals("Tous")) {
-            tableView.setItems(clientsList);
-            return;
+        List<Client> tous = clientDAO.getAll();
+        clientsList.clear();
+        for (Client c : tous) {
+            if (sel.equals("Tous") || c.getTypeAbonnement().equals(sel)) {
+                clientsList.add(convertToClientData(c));
+            }
         }
-        ObservableList<ClientData> filtered = FXCollections.observableArrayList();
-        for (ClientData c : clientsList) {
-            if (c.getTypeAbonnement().equals(sel)) filtered.add(c);
+    }
+
+    /**
+     * Charge tous les clients depuis la BDD
+     * Pour chaque client on recupere aussi sa place actuelle via la relation
+     */
+    private void loadFromDatabase() {
+        List<Client> clients = clientDAO.getAll();
+        clientsList.clear();
+        for (Client c : clients) {
+            clientsList.add(convertToClientData(c));
         }
-        tableView.setItems(filtered);
+    }
+
+    /**
+     * Convertit un Client (modele) en ClientData (pour le tableau)
+     * Interroge la BDD pour savoir si le client est gare en ce moment
+     * C'est ici que la relation Client → Vehicule → Place est utilisee
+     */
+    private ClientData convertToClientData(Client c) {
+        // on cherche la place actuelle via la relation
+        // clients → vehicles (client_id) → parking_spots (parking_spot_id)
+        String placeActuelle = clientDAO.getPlaceActuelleByClientId(c.getId());
+        if (placeActuelle == null) placeActuelle = "-";
+
+        // historique : combien de fois ce client est venu
+        int nbVisites = vehicleDAO.getByClientId(c.getId()).size();
+
+        // formatage de la date de fin pour l'affichage
+        String dateFinAff = "-";
+        if (c.getDateFin() != null) {
+            try {
+                LocalDate d = LocalDate.parse(c.getDateFin());
+                dateFinAff = d.format(DateTimeFormatter.ofPattern("dd/MM/yyyy"));
+            } catch (Exception ignored) {}
+        }
+
+        return new ClientData(
+                c.getId(), c.getNom(), c.getPrenom(),
+                c.getTelephone(), c.getTypeAbonnement(),
+                dateFinAff, placeActuelle, nbVisites
+        );
     }
 
     private void updateStats() {
-        int total = clientsList.size();
-        int occasionnels = 0, abonnes = 0, expires = 0;
-        for (ClientData c : clientsList) {
-            if (c.getTypeAbonnement().equals("Occasionnel")) {
-                occasionnels++;
-            } else {
-                abonnes++;
-                if (!c.getDateFin().equals("-")) {
-                    try {
-                        if (LocalDate.parse(c.getDateFin(), DateTimeFormatter.ofPattern("dd/MM/yyyy")).isBefore(LocalDate.now()))
-                            expires++;
-                    } catch (Exception ignored) {}
-                }
-            }
+        List<Client> tous = clientDAO.getAll();
+        int total = tous.size();
+        int gares = 0;
+        for (Client c : tous) {
+            if (clientDAO.getPlaceActuelleByClientId(c.getId()) != null) gares++;
         }
         statsLabel.setText(String.format(
-                "Total: %d  |  Occasionnels: %d  |  Abonnes: %d  |  Expires: %d",
-                total, occasionnels, abonnes, expires
+                "Total clients : %d  |  Actuellement gares : %d  |  Non gares : %d",
+                total, gares, total - gares
         ));
     }
 
     private void clearForm() {
+        clientIdEnCours = -1; // retour en mode creation
         nomField.clear();
         prenomField.clear();
         telephoneField.clear();
@@ -474,46 +600,52 @@ public class ClientView {
         numeroAbonnementField.clear();
         dateDebutPicker.setValue(LocalDate.now());
         dateFinPicker.setValue(null);
-    }
-
-    private void loadSampleData() {
-        clientsList.add(new ClientData("Dupont", "Jean", "0612345678", "jean.dupont@email.com", "Abonné Mensuel", "ABM-12345", "15/03/2026"));
-        clientsList.add(new ClientData("Martin", "Marie", "0698765432", "marie.martin@email.com", "Abonné Annuel", "ABA-54321", "10/12/2026"));
-        clientsList.add(new ClientData("Bernard", "Paul", "0687654321", "", "Occasionnel", "-", "-"));
-        clientsList.add(new ClientData("Dubois", "Sophie", "0656781234", "sophie@email.com", "Abonné VIP", "VIP-99999", "01/01/2027"));
-        clientsList.add(new ClientData("Petit", "Luc", "0645678912", "", "Abonné Mensuel", "ABM-11111", "01/02/2026"));
+        messageLabel.setText("");
     }
 
     private void backToDashboard() {
         new DashboardView(stage, SessionManager.getInstance().getNomConnecte());
     }
-    
 
     private void showSuccessMessage(String msg) { messageLabel.setText(msg); messageLabel.setTextFill(Color.GREEN); }
     private void showErrorMessage(String msg)   { messageLabel.setText(msg); messageLabel.setTextFill(Color.RED); }
-    private void showInfoMessage(String msg)    { messageLabel.setText(msg); messageLabel.setTextFill(Color.BLUE); }
+    private void showInfoMessage(String msg)    { messageLabel.setText(msg); messageLabel.setTextFill(Color.DARKBLUE); }
 
+    /**
+     * Classe interne pour le TableView
+     * Contient les infos du client + sa place actuelle (relation)
+     */
     public static class ClientData {
-        private String nom, prenom, telephone, email, typeAbonnement, numeroAbonnement, dateFin;
+        private int id;
+        private String nom;
+        private String prenom;
+        private String telephone;
+        private String typeAbonnement;
+        private String dateFin;
+        private String placeActuelle; // null ou "-" si pas gare, sinon "P05" etc.
+        private int nbVisites;
 
-        public ClientData(String nom, String prenom, String telephone, String email,
-                          String typeAbonnement, String numeroAbonnement, String dateFin) {
+        public ClientData(int id, String nom, String prenom, String telephone,
+                          String typeAbonnement, String dateFin,
+                          String placeActuelle, int nbVisites) {
+            this.id = id;
             this.nom = nom;
             this.prenom = prenom;
             this.telephone = telephone;
-            this.email = email;
             this.typeAbonnement = typeAbonnement;
-            this.numeroAbonnement = numeroAbonnement;
             this.dateFin = dateFin;
+            this.placeActuelle = placeActuelle;
+            this.nbVisites = nbVisites;
         }
 
-        public String getNom()              { return nom; }
-        public String getPrenom()           { return prenom; }
-        public String getTelephone()        { return telephone; }
-        public String getEmail()            { return email; }
-        public String getTypeAbonnement()   { return typeAbonnement; }
-        public String getNumeroAbonnement() { return numeroAbonnement; }
-        public String getDateFin()          { return dateFin; }
-        public void setDateFin(String d)    { this.dateFin = d; }
+        public int getId()               { return id; }
+        public String getNom()           { return nom; }
+        public String getPrenom()        { return prenom; }
+        public String getNomComplet()    { return prenom + " " + nom; }
+        public String getTelephone()     { return telephone; }
+        public String getTypeAbonnement(){ return typeAbonnement; }
+        public String getDateFin()       { return dateFin; }
+        public String getPlaceActuelle() { return placeActuelle; }
+        public String getNbVisites()     { return String.valueOf(nbVisites); }
     }
 }
