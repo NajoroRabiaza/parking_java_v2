@@ -17,7 +17,8 @@ public class DatabaseConnection {
                 createTables(instance);
             }
         } catch (SQLException e) {
-            System.out.println("  Erreur connexion : " + e.getMessage());
+            System.err.println("[ERREUR] Connexion BDD : " + e.getMessage());
+            instance = null;
         }
         return instance;
     }
