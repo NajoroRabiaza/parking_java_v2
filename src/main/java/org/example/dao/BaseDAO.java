@@ -15,7 +15,7 @@ public abstract class BaseDAO<T> implements IDao<T> {
 
     // petite methode utile pour afficher les erreurs
     protected void logError(String action, String message) {
-        System.out.println("Erreur " + action + " : " + message);
+        System.err.println("[ERREUR] " + action + " : " + message);
     }
 
     protected void logSuccess(String message) {
