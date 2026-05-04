@@ -44,22 +44,22 @@ public class Validator {
     // exemple valide : "1234 TAO", "ABC 123"
     public static boolean validerPlaque(String plaque) {
         if (plaque == null || plaque.trim().isEmpty()) {
-            System.out.println("Plaque vide !");
+            System.err.println("[ERREUR] Plaque vide ou nulle");
             return false;
         }
+        plaque = plaque.trim();
         if (plaque.length() < 4) {
-            System.out.println("Plaque trop courte !");
+            System.err.println("[ERREUR] Plaque trop courte : " + plaque);
             return false;
         }
-        // on verifie que la plaque contient au moins un chiffre et une lettre
         boolean aUnChiffre = false;
         boolean aUneLettre = false;
         for (char c : plaque.toCharArray()) {
-            if (Character.isDigit(c)) aUnChiffre = true;
+            if (Character.isDigit(c))  aUnChiffre = true;
             if (Character.isLetter(c)) aUneLettre = true;
         }
         if (!aUnChiffre || !aUneLettre) {
-            System.out.println("Plaque invalide ! Elle doit contenir des lettres et des chiffres.");
+            System.err.println("[ERREUR] Plaque invalide (lettres + chiffres requis) : " + plaque);
             return false;
         }
         return true;
