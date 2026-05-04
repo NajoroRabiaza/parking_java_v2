@@ -1,15 +1,33 @@
-# Mac system files
-.DS_Store
+# Maven build output
+target/
+*.class
 
-# IDE files
+# SQLite database file - ne pas versionner la BDD locale
+parking.db
+parking.db-shm
+parking.db-wal
+
+# IntelliJ IDEA
 .idea/
-.vscode/
 *.iml
-.project
+*.iws
+*.ipr
+
+# Eclipse
 .classpath
+.project
 .settings/
 
-# Build files
-target/
-bin/
-*.class
+# VS Code
+.vscode/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+logs/
+
+# Coverage reports
+coverage/
