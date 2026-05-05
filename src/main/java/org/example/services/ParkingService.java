@@ -2,138 +2,156 @@ package org.example.services;
 
 import org.example.dao.ParkingSpotDAO;
 import org.example.dao.VehicleDAO;
+import org.example.enums.SpotType;
+import org.example.enums.VehicleType;
+import org.example.models.Camion;
+import org.example.models.Car;
+import org.example.models.Moto;
 import org.example.models.ParkingSpot;
 import org.example.models.Vehicle;
-import org.example.enums.SpotType;
 
 import java.util.List;
 
-// ce service regroupe la logique metier complexe
-// on utilise plusieurs DAOs ensemble
-// le frontend va juste appeler les methodes de cette classe
-// c'est une couche entre les DAOs et l'interface graphique. 
-// Au lieu que le frontend appelle 3 méthodes différentes pour faire entrer un véhicule,
-// il appelle juste parkingService.entrerVehicule() et le service s'occupe du reste.
-
-// avant dans TestEndPoint pour faire entrer un véhicule on faisait : 
-// vehicleDAO.add(car);          // étape 1
-// spotDAO.occupySpot(spotId);   // étape 2
-// Maintenant le frontend fait juste : parkingService.entrerVehicule(car, spotId); // tout en une seule ligne
+/**
+ * Service metier principal du systeme de parking.
+ * Coordonne les operations entre VehicleDAO et ParkingSpotDAO.
+ * Le frontend appelle uniquement les methodes de ce service
+ * sans connaitre les details d'implementation des DAOs.
+ */
 public class ParkingService {
 
-    // on a besoin des deux DAOs
-    private VehicleDAO vehicleDAO;
-    private ParkingSpotDAO spotDAO;
+    private final VehicleDAO vehicleDAO;
+    private final ParkingSpotDAO spotDAO;
 
     public ParkingService() {
         this.vehicleDAO = new VehicleDAO();
-        this.spotDAO = new ParkingSpotDAO();
+        this.spotDAO    = new ParkingSpotDAO();
     }
 
-    // ENTREE D'UN VEHICULE
-    // avant il fallait appeler vehicleDAO.add() + spotDAO.occupySpot() separement
-    // maintenant on fait tout en une seule methode
+    /**
+     * Enregistre l'entree d'un vehicule dans le parking.
+     * Verifie que la place est libre avant d'inserer le vehicule en BDD.
+     *
+     * @param vehicle le vehicule qui entre
+     * @param spotId  l'identifiant de la place choisie
+     * @return true si l'operation a reussi, false sinon
+     */
     public boolean entrerVehicule(Vehicle vehicle, int spotId) {
-        // - verifier que la place existe et est libre
         ParkingSpot spot = spotDAO.getById(spotId);
 
         if (spot == null) {
-            System.out.println("La place n'existe pas !");
+            System.err.println("[ERREUR] Place introuvable ID " + spotId);
             return false;
         }
-
         if (spot.isOccupied()) {
-            System.out.println("La place " + spot.getSpotNumber() + " est déjà occupée !");
+            System.err.println("[ERREUR] Place " + spot.getSpotNumber() + " deja occupee");
             return false;
         }
 
-        // - associer le vehicule a la place
         vehicle.setParkingSpotId(spotId);
 
-        // - ajouter le vehicule dans la bdd
         boolean vehiculeAjoute = vehicleDAO.add(vehicle);
         if (!vehiculeAjoute) {
-            System.out.println("Impossible d'ajouter le véhicule !");
+            System.err.println("[ERREUR] Impossible d'ajouter le vehicule en BDD");
             return false;
         }
 
-        // - recuperer l'id du vehicule qu'on vient d'ajouter
         List<Vehicle> tous = vehicleDAO.getAll();
-        Vehicle vehiculeAjoute2 = tous.get(tous.size() - 1);
+        Vehicle dernierVehicule = tous.get(tous.size() - 1);
+        spotDAO.occupySpot(spotId, dernierVehicule.getId());
 
-        // — occuper la place
-        spotDAO.occupySpot(spotId, vehiculeAjoute2.getId());
-
-        System.out.println("Véhicule " + vehicle.getPlateNumber() + " garé à la place " + spot.getSpotNumber());
+        System.out.println("  Vehicule " + vehicle.getPlateNumber()
+                + " gare a la place " + spot.getSpotNumber());
         return true;
     }
 
-    // SORTIE D'UN VEHICULE
-    // avant il fallait appeler vehicleDAO.markExit() + spotDAO.freeSpot() separement
+    /**
+     * Enregistre la sortie d'un vehicule et libere sa place.
+     *
+     * @param vehicleId l'identifiant du vehicule qui sort
+     * @return true si l'operation a reussi, false sinon
+     */
     public boolean sortirVehicule(int vehicleId) {
-        // - verifier que le vehicule existe
         Vehicle vehicle = vehicleDAO.getById(vehicleId);
 
         if (vehicle == null) {
-            System.out.println("Véhicule introuvable ID " + vehicleId);
+            System.err.println("[ERREUR] Vehicule introuvable ID " + vehicleId);
             return false;
         }
 
-        // - enregistrer la sortie du vehicule
         vehicleDAO.markExit(vehicleId);
-
-        // - liberer la place
         spotDAO.freeSpot(vehicle.getParkingSpotId());
 
-        System.out.println("Véhicule " + vehicle.getPlateNumber() + " sorti du parking");
+        System.out.println("  Vehicule " + vehicle.getPlateNumber() + " sorti du parking");
         return true;
     }
 
-    // TROUVER UNE PLACE LIBRE AUTOMATIQUEMENT
-    // cherche la premiere place libre disponible
+    /**
+     * Retourne la premiere place libre disponible, quel que soit son type.
+     *
+     * @return une ParkingSpot libre, ou null si le parking est complet
+     */
     public ParkingSpot trouverPlaceLibre() {
         List<ParkingSpot> placesLibres = spotDAO.getAvailableSpots();
-
         if (placesLibres.isEmpty()) {
-            System.out.println("Parking complet ! Aucune place disponible.");
+            System.err.println("[ERREUR] Parking complet, aucune place disponible");
             return null;
         }
-
         return placesLibres.get(0);
     }
 
-    // TROUVER UNE PLACE LIBRE PAR TYPE
-    // utile si on veut une place handicapé ou electrique specifiquement
+    /**
+     * Retourne la premiere place libre d'un type specifique.
+     *
+     * @param type le type de place recherche (NORMAL, HANDICAPE, ELECTRIQUE)
+     * @return une ParkingSpot du type demande, ou null si aucune n'est disponible
+     */
     public ParkingSpot trouverPlaceLibreParType(SpotType type) {
         List<ParkingSpot> placesLibres = spotDAO.getAvailableSpots();
-
         for (ParkingSpot place : placesLibres) {
-            if (place.getSpotType() == type) {
-                return place;
-            }
+            if (place.getSpotType() == type) return place;
         }
-
-        System.out.println("Aucune place de type " + type + " disponible !");
+        System.err.println("[ERREUR] Aucune place de type " + type + " disponible");
         return null;
     }
 
-    // STATISTIQUES DU PARKING
-    // retourne un resume de l'etat du parking
+    /**
+     * Cree un objet Vehicle concret selon le type fourni en String.
+     * Centralise la logique de creation pour eviter la duplication
+     * entre VehiculeView et les tests.
+     *
+     * @param type       "Voiture", "Moto" ou "Camion"
+     * @param plaque     numero d'immatriculation
+     * @param proprietaire nom du proprietaire
+     * @param clientId   0 si client occasionnel, sinon l'id du client
+     * @return le Vehicle concret correspondant
+     */
+    public static Vehicle creerVehicule(String type, String plaque,
+                                        String proprietaire, int clientId) {
+        switch (type) {
+            case "Moto":   return new Moto(plaque, proprietaire, clientId);
+            case "Camion": return new Camion(plaque, proprietaire, clientId);
+            default:       return new Car(plaque, proprietaire, clientId);
+        }
+    }
+
+    /**
+     * Affiche un resume des statistiques du parking sur stdout.
+     */
     public void afficherStatistiques() {
-        int total = spotDAO.getTotalSpots();
-        int libres = spotDAO.getAvailableSpotsCount();
+        int total   = spotDAO.getTotalSpots();
+        int libres  = spotDAO.getAvailableSpotsCount();
         int occupes = total - libres;
-        List<Vehicle> vehiculesGares = vehicleDAO.getCurrentlyParked();
 
         System.out.println("\n===== STATISTIQUES PARKING =====");
         System.out.println("Total places    : " + total);
         System.out.println("Places libres   : " + libres);
-        System.out.println("Places occupées : " + occupes);
-        System.out.println("Véhicules garés : " + vehiculesGares.size());
+        System.out.println("Places occupees : " + occupes);
+        System.out.println("Vehicules gares : "
+                + vehicleDAO.getCurrentlyParked().size());
         System.out.println("================================\n");
     }
 
-    // GETTERS pour que le frontend puisse acceder aux DAOs si besoin
-    public VehicleDAO getVehicleDAO() { return vehicleDAO; }
-    public ParkingSpotDAO getSpotDAO() { return spotDAO; }
+    public VehicleDAO    getVehicleDAO() { return vehicleDAO; }
+    public ParkingSpotDAO getSpotDAO()   { return spotDAO; }
 }
