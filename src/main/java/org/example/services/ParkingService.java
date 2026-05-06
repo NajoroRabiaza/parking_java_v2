@@ -152,6 +152,25 @@ public class ParkingService {
         System.out.println("================================\n");
     }
 
+    /**
+     * Retourne les statistiques du parking sous forme d'un tableau d'entiers.
+     * Index 0 : total des places
+     * Index 1 : places libres
+     * Index 2 : places occupees
+     * Index 3 : vehicules actuellement gares
+     * Utile pour le Dashboard et StatsView sans avoir a appeler
+     * plusieurs methodes separement.
+     *
+     * @return tableau int[] de 4 valeurs
+     */
+    public int[] getStatistics() {
+        int total   = spotDAO.getTotalSpots();
+        int libres  = spotDAO.getAvailableSpotsCount();
+        int occupes = total - libres;
+        int gares   = vehicleDAO.getCurrentlyParked().size();
+        return new int[]{ total, libres, occupes, gares };
+    }
+
     public VehicleDAO    getVehicleDAO() { return vehicleDAO; }
     public ParkingSpotDAO getSpotDAO()   { return spotDAO; }
 }
