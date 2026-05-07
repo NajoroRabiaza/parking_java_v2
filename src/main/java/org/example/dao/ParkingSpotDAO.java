@@ -38,10 +38,9 @@ public class ParkingSpotDAO extends BaseDAO<ParkingSpot> {
              PreparedStatement pstmt = conn.prepareStatement(sql)) {
 
             pstmt.setInt(1, id);
-            ResultSet rs = pstmt.executeQuery();
 
-            if (rs.next()) {
-                return mapResultSetToSpot(rs);
+            try (ResultSet rs = pstmt.executeQuery()) {
+                if (rs.next()) return mapResultSetToSpot(rs);
             }
 
         } catch (SQLException e) {
