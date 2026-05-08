@@ -120,8 +120,10 @@ public class UserDAO extends BaseDAO<User> {
              PreparedStatement pstmt = conn.prepareStatement(sql)) {
 
             pstmt.setString(1, username);
-            ResultSet rs = pstmt.executeQuery();
-            if (rs.next()) return mapResultSetToUser(rs);
+
+            try (ResultSet rs = pstmt.executeQuery()) {
+                if (rs.next()) return mapResultSetToUser(rs);
+            }
 
         } catch (SQLException e) {
             logError("recherche utilisateur", e.getMessage());
@@ -138,14 +140,13 @@ public class UserDAO extends BaseDAO<User> {
              PreparedStatement pstmt = conn.prepareStatement(sql)) {
 
             pstmt.setString(1, username);
-            ResultSet rs = pstmt.executeQuery();
 
-            if (rs.next()) {
-                String hashedInDb = rs.getString("password");
-
-                // on verifie le mot de passe avec PasswordUtil
-                if (PasswordUtil.verify(password, hashedInDb)) {
-                    return mapResultSetToUser(rs);
+            try (ResultSet rs = pstmt.executeQuery()) {
+                if (rs.next()) {
+                    String hashedInDb = rs.getString("password");
+                    if (PasswordUtil.verify(password, hashedInDb)) {
+                        return mapResultSetToUser(rs);
+                    }
                 }
             }
 
