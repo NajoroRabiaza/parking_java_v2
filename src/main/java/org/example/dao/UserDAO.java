@@ -15,17 +15,23 @@ public class UserDAO extends BaseDAO<User> {
         if (!Validator.validerUtilisateur(user.getUsername(), user.getPassword())) {
             return false;
         }
+
+        // verifier que le username n'existe pas deja en BDD
+        if (getUserByUsername(user.getUsername()) != null) {
+            System.err.println("[ERREUR] Username deja utilise : " + user.getUsername());
+            return false;
+        }
+
         String sql = "INSERT INTO users(username, password, role) VALUES(?,?,?)";
 
         try (Connection conn = getConnection();
              PreparedStatement pstmt = conn.prepareStatement(sql)) {
 
             pstmt.setString(1, user.getUsername());
-            // on hash le mot de passe avant de le stocker en bdd
             pstmt.setString(2, PasswordUtil.hash(user.getPassword()));
             pstmt.setString(3, user.getRole().name().toLowerCase());
             pstmt.executeUpdate();
-            logSuccess("Utilisateur ajouté : " + user.getUsername());
+            logSuccess("Utilisateur ajoute : " + user.getUsername());
             return true;
 
         } catch (SQLException e) {
@@ -54,7 +60,7 @@ public class UserDAO extends BaseDAO<User> {
     @Override
     public List<User> getAll() {
         List<User> users = new ArrayList<>();
-        String sql = "SELECT * FROM users";
+        String sql = "SELECT * FROM users ORDER BY username";
 
         try (Connection conn = getConnection();
              Statement stmt = conn.createStatement();
