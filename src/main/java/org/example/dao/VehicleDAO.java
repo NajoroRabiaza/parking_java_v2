@@ -18,8 +18,30 @@ public class VehicleDAO extends BaseDAO<Vehicle> {
         if (!Validator.validerVehicule(vehicle.getPlateNumber(), vehicle.getOwnerName())) {
             return false;
         }
-        // on inclut maintenant client_id dans l'insertion
-        String sql = "INSERT INTO vehicles(plate_number, owner_name, vehicle_type, entry_time, parking_spot_id, client_id) VALUES(?,?,?,?,?,?)";
+
+        // verifier qu'aucun vehicule avec la meme plaque n'est deja gare
+        // un vehicule avec exit_time NULL signifie qu'il est encore dans le parking
+        String checkSql = "SELECT COUNT(*) FROM vehicles WHERE plate_number = ? AND exit_time IS NULL";
+        try (Connection conn = getConnection();
+             PreparedStatement checkStmt = conn.prepareStatement(checkSql)) {
+
+            checkStmt.setString(1, vehicle.getPlateNumber());
+
+            try (ResultSet rs = checkStmt.executeQuery()) {
+                if (rs.next() && rs.getInt(1) > 0) {
+                    System.err.println("[ERREUR] Vehicule deja gare avec la plaque : "
+                            + vehicle.getPlateNumber());
+                    return false;
+                }
+            }
+
+        } catch (SQLException e) {
+            logError("verification doublon vehicule", e.getMessage());
+            return false;
+        }
+
+        String sql = "INSERT INTO vehicles(plate_number, owner_name, vehicle_type, "
+                   + "entry_time, parking_spot_id, client_id) VALUES(?,?,?,?,?,?)";
 
         try (Connection conn = getConnection();
              PreparedStatement pstmt = conn.prepareStatement(sql)) {
@@ -29,7 +51,7 @@ public class VehicleDAO extends BaseDAO<Vehicle> {
             pstmt.setString(3, vehicle.getVehicleType().name());
             pstmt.setString(4, vehicle.getEntryTime().format(formatter));
             pstmt.setInt(5, vehicle.getParkingSpotId());
-            pstmt.setInt(6, vehicle.getClientId()); // 0 si aucun client lie
+            pstmt.setInt(6, vehicle.getClientId());
 
             pstmt.executeUpdate();
             logSuccess("Vehicule ajoute : " + vehicle.getPlateNumber());
