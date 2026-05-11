@@ -48,8 +48,10 @@ public class VehicleDAO extends BaseDAO<Vehicle> {
              PreparedStatement pstmt = conn.prepareStatement(sql)) {
 
             pstmt.setInt(1, id);
-            ResultSet rs = pstmt.executeQuery();
-            if (rs.next()) return mapResultSetToVehicle(rs);
+
+            try (ResultSet rs = pstmt.executeQuery()) {
+                if (rs.next()) return mapResultSetToVehicle(rs);
+            }
 
         } catch (SQLException e) {
             logError("lecture vehicule", e.getMessage());
@@ -133,19 +135,31 @@ public class VehicleDAO extends BaseDAO<Vehicle> {
         return vehicles;
     }
 
-    // recherche par plaque
+    /**
+     * Recherche des vehicules par numero de plaque (recherche partielle).
+     * Limite les resultats a 50 entrees pour eviter les surcharges memoire
+     * sur un historique important.
+     *
+     * @param plate la chaine a rechercher dans le numero de plaque
+     * @return la liste des vehicules dont la plaque contient la chaine
+     */
     public List<Vehicle> searchByPlate(String plate) {
+        if (plate == null || plate.trim().isEmpty()) return new ArrayList<>();
+
         List<Vehicle> vehicles = new ArrayList<>();
-        String sql = "SELECT * FROM vehicles WHERE plate_number LIKE ?";
+        String sql = "SELECT * FROM vehicles WHERE plate_number LIKE ? LIMIT 50";
+
         try (Connection conn = getConnection();
              PreparedStatement pstmt = conn.prepareStatement(sql)) {
 
-            pstmt.setString(1, "%" + plate + "%");
-            ResultSet rs = pstmt.executeQuery();
-            while (rs.next()) vehicles.add(mapResultSetToVehicle(rs));
+            pstmt.setString(1, "%" + plate.trim() + "%");
+
+            try (ResultSet rs = pstmt.executeQuery()) {
+                while (rs.next()) vehicles.add(mapResultSetToVehicle(rs));
+            }
 
         } catch (SQLException e) {
-            logError("recherche vehicule", e.getMessage());
+            logError("recherche vehicule par plaque", e.getMessage());
         }
         return vehicles;
     }
