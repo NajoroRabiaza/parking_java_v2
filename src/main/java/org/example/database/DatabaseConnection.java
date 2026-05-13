@@ -39,7 +39,6 @@ public class DatabaseConnection {
                 + "current_vehicle_id INTEGER DEFAULT 0"
                 + ");";
 
-        // clients table - nouvelle table pour les clients du parking
         String sqlClients = "CREATE TABLE IF NOT EXISTS clients ("
                 + "id INTEGER PRIMARY KEY AUTOINCREMENT,"
                 + "nom TEXT NOT NULL,"
@@ -52,8 +51,6 @@ public class DatabaseConnection {
                 + "date_fin TEXT"
                 + ");";
 
-        // vehicles - client_id fait le lien avec la table clients (Foreign Key)
-        // un vehicule appartient a un client
         String sqlVehicles = "CREATE TABLE IF NOT EXISTS vehicles ("
                 + "id INTEGER PRIMARY KEY AUTOINCREMENT,"
                 + "plate_number TEXT NOT NULL,"
@@ -73,10 +70,21 @@ public class DatabaseConnection {
         stmt.execute(sqlClients);
         stmt.execute(sqlVehicles);
 
-        System.out.println("  Tables creees avec succes !");
+        // index pour accelerer les recherches frequentes
+        // plate_number est utilise dans searchByPlate et la verification de doublon
+        stmt.execute("CREATE INDEX IF NOT EXISTS idx_vehicles_plate "
+                   + "ON vehicles(plate_number)");
 
-        // migration : ajouter client_id aux vehicles existants si la colonne n'existe pas encore
-        // ALTER TABLE echoue silencieusement si la colonne existe deja
+        // client_id est utilise dans getByClientId et getPlaceActuelleByClientId
+        stmt.execute("CREATE INDEX IF NOT EXISTS idx_vehicles_client_id "
+                   + "ON vehicles(client_id)");
+
+        // exit_time est utilise dans getCurrentlyParked (WHERE exit_time IS NULL)
+        stmt.execute("CREATE INDEX IF NOT EXISTS idx_vehicles_exit_time "
+                   + "ON vehicles(exit_time)");
+
+        System.out.println("  Tables et index crees avec succes !");
+
         try {
             stmt.execute("ALTER TABLE vehicles ADD COLUMN client_id INTEGER DEFAULT 0");
             System.out.println("  Colonne client_id ajoutee aux vehicules existants");
