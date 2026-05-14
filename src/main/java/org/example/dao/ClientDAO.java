@@ -52,8 +52,10 @@ public class ClientDAO extends BaseDAO<Client> {
              PreparedStatement pstmt = conn.prepareStatement(sql)) {
 
             pstmt.setInt(1, id);
-            ResultSet rs = pstmt.executeQuery();
-            if (rs.next()) return mapResultSetToClient(rs);
+
+            try (ResultSet rs = pstmt.executeQuery()) {
+                if (rs.next()) return mapResultSetToClient(rs);
+            }
 
         } catch (SQLException e) {
             logError("lecture client", e.getMessage());
@@ -144,20 +146,31 @@ public class ClientDAO extends BaseDAO<Client> {
     }
 
     /**
-     * Recherche des clients par nom ou prenom (pour la barre de recherche)
+     * Recherche des clients par nom, prenom ou telephone.
+     * La recherche est insensible a la casse grace au LIKE SQL.
+     * Limite les resultats a 100 entrees.
+     *
+     * @param query la chaine recherchee
+     * @return la liste des clients correspondants, vide si aucun resultat
      */
     public List<Client> searchByName(String query) {
+        if (query == null || query.trim().isEmpty()) return getAll();
+
         List<Client> clients = new ArrayList<>();
-        String sql = "SELECT * FROM clients WHERE nom LIKE ? OR prenom LIKE ? OR telephone LIKE ?";
+        String sql = "SELECT * FROM clients WHERE nom LIKE ? OR prenom LIKE ? "
+                   + "OR telephone LIKE ? ORDER BY nom, prenom LIMIT 100";
+
         try (Connection conn = getConnection();
              PreparedStatement pstmt = conn.prepareStatement(sql)) {
 
-            String like = "%" + query + "%";
+            String like = "%" + query.trim() + "%";
             pstmt.setString(1, like);
             pstmt.setString(2, like);
             pstmt.setString(3, like);
-            ResultSet rs = pstmt.executeQuery();
-            while (rs.next()) clients.add(mapResultSetToClient(rs));
+
+            try (ResultSet rs = pstmt.executeQuery()) {
+                while (rs.next()) clients.add(mapResultSetToClient(rs));
+            }
 
         } catch (SQLException e) {
             logError("recherche client nom", e.getMessage());
