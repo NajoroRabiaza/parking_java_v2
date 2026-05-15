@@ -141,44 +141,47 @@ public class LoginView {
         String username = usernameField.getText().trim();
         String password = passwordField.getText().trim();
 
-        // validations de saisie
         if (username.isEmpty() || password.isEmpty()) {
             showErrorMessage("Veuillez remplir tous les champs !");
             return;
         }
         if (username.length() < 3) {
-            showErrorMessage("Le nom d'utilisateur doit contenir au moins 3 caractères !");
+            showErrorMessage("Le nom d'utilisateur doit contenir au moins 3 caracteres !");
             return;
         }
         if (password.length() < 4) {
-            showErrorMessage("Le mot de passe doit contenir au moins 4 caractères !");
+            showErrorMessage("Le mot de passe doit contenir au moins 4 caracteres !");
             return;
         }
 
-        // authenticate() retourne un User si ok, null si mauvais mdp
+        // desactiver le bouton pendant l'authentification
+        // pour eviter les doubles clics
+        usernameField.setDisable(true);
+        passwordField.setDisable(true);
+
         UserDAO userDAO = new UserDAO();
         User connectedUser = userDAO.authenticate(username, password);
 
         if (connectedUser != null) {
-            // on sauvegarde l'utilisateur dans le SessionManager
             SessionManager.getInstance().connecter(connectedUser);
+            showSuccessMessage("Connexion reussie ! Bienvenue "
+                    + SessionManager.getInstance().getNomConnecte());
 
-            showSuccessMessage("Connexion réussie ! Bienvenue " + SessionManager.getInstance().getNomConnecte());
-            System.out.println("Rôle : " + connectedUser.getRole());
-
-            // on attend 1 seconde puis on ouvre le dashboard
-            new Thread(() -> {
-                try {
-                    Thread.sleep(1000);
-                    // on passe le vrai username au Dashboard
-                    Platform.runLater(() -> new DashboardView(stage, username));
-                } catch (InterruptedException e) {
-                    e.printStackTrace();
-                }
-            }).start();
+            // PauseTransition est la methode correcte en JavaFX
+            // pour attendre sans bloquer le thread UI
+            // Le raw Thread().start() avec Platform.runLater est un anti-pattern
+            javafx.animation.PauseTransition pause =
+                    new javafx.animation.PauseTransition(
+                            javafx.util.Duration.seconds(1));
+            pause.setOnFinished(e ->
+                    new DashboardView(stage, username));
+            pause.play();
 
         } else {
             showErrorMessage("Nom d'utilisateur ou mot de passe incorrect !");
+            // reactiver les champs si echec
+            usernameField.setDisable(false);
+            passwordField.setDisable(false);
         }
     }
 
