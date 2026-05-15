@@ -162,6 +162,51 @@ public class UserDAO extends BaseDAO<User> {
         return null;
     }
 
+    /**
+     * Retourne le nombre total d'utilisateurs en base de donnees.
+     * Utilise par StatsView pour afficher le compteur sans charger
+     * toute la liste en memoire.
+     *
+     * @return le nombre d'utilisateurs, 0 en cas d'erreur
+     */
+    public int getUserCount() {
+        String sql = "SELECT COUNT(*) FROM users";
+        try (Connection conn = getConnection();
+             Statement stmt = conn.createStatement();
+             ResultSet rs = stmt.executeQuery(sql)) {
+
+            if (rs.next()) return rs.getInt(1);
+
+        } catch (SQLException e) {
+            logError("comptage utilisateurs", e.getMessage());
+        }
+        return 0;
+    }
+
+    /**
+     * Retourne le nombre d'utilisateurs ayant un role specifique.
+     * Utilise par StatsView pour distinguer admins et utilisateurs simples.
+     *
+     * @param role le role a compter (ex: UserRole.ADMIN)
+     * @return le nombre d'utilisateurs avec ce role, 0 en cas d'erreur
+     */
+    public int getUserCountByRole(UserRole role) {
+        String sql = "SELECT COUNT(*) FROM users WHERE role = ?";
+        try (Connection conn = getConnection();
+             PreparedStatement pstmt = conn.prepareStatement(sql)) {
+
+            pstmt.setString(1, role.name().toLowerCase());
+
+            try (ResultSet rs = pstmt.executeQuery()) {
+                if (rs.next()) return rs.getInt(1);
+            }
+
+        } catch (SQLException e) {
+            logError("comptage utilisateurs par role", e.getMessage());
+        }
+        return 0;
+    }
+
     private User mapResultSetToUser(ResultSet rs) throws SQLException {
         User user = new User();
         user.setId(rs.getInt("id"));
