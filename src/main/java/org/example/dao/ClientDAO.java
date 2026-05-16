@@ -200,6 +200,48 @@ public class ClientDAO extends BaseDAO<Client> {
         return null; // client pas gare en ce moment
     }
 
+    /**
+     * Retourne le nombre total de clients en base de donnees.
+     * Plus efficace que getAll().size() car ne charge pas les objets en memoire.
+     *
+     * @return le nombre de clients, 0 en cas d'erreur
+     */
+    public int getClientCount() {
+        String sql = "SELECT COUNT(*) FROM clients";
+        try (Connection conn = getConnection();
+             Statement stmt = conn.createStatement();
+             ResultSet rs = stmt.executeQuery(sql)) {
+
+            if (rs.next()) return rs.getInt(1);
+
+        } catch (SQLException e) {
+            logError("comptage clients", e.getMessage());
+        }
+        return 0;
+    }
+
+    /**
+     * Retourne le nombre de clients actuellement gares dans le parking.
+     * Passe par la relation clients → vehicles → parking_spots.
+     *
+     * @return le nombre de clients avec un vehicule sans exit_time, 0 en cas d'erreur
+     */
+    public int getClientCurrentlyParkedCount() {
+        String sql = "SELECT COUNT(DISTINCT c.id) FROM clients c "
+                   + "JOIN vehicles v ON v.client_id = c.id "
+                   + "WHERE v.exit_time IS NULL";
+        try (Connection conn = getConnection();
+             Statement stmt = conn.createStatement();
+             ResultSet rs = stmt.executeQuery(sql)) {
+
+            if (rs.next()) return rs.getInt(1);
+
+        } catch (SQLException e) {
+            logError("comptage clients gares", e.getMessage());
+        }
+        return 0;
+    }
+
     private Client mapResultSetToClient(ResultSet rs) throws SQLException {
         Client client = new Client();
         client.setId(rs.getInt("id"));
