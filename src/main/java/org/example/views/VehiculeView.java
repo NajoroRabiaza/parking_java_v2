@@ -9,6 +9,8 @@ import org.example.models.Vehicle;
 import org.example.models.ParkingSpot;
 import org.example.services.ParkingService;
 import org.example.utils.SessionManager;
+import org.example.views.VehiculeView.VehiculeData;
+
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.geometry.Insets;
@@ -25,6 +27,10 @@ import java.time.Duration;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
+
+import javax.swing.table.TableColumn;
+import javax.swing.text.TableView;
+import javax.swing.text.TableView.TableCell;
 
 /**
  * Interface de gestion des vehicules
@@ -301,15 +307,21 @@ public class VehiculeView {
     }
 
     /**
-     * Enregistre l'entree d'un vehicule
-     * Si un client est selectionne, le vehicule lui est lie (client_id)
-     * C'est ce lien qui permet ensuite de voir la place du client dans ClientView
+     * Enregistre l'entree d'un vehicule dans le parking.
+     * Workflow :
+     *   1. Valider les champs obligatoires
+     *   2. Recuperer le client selectionne (optionnel)
+     *   3. Creer le bon sous-type de Vehicle via ParkingService.creerVehicule()
+     *   4. Trouver automatiquement une place libre
+     *   5. Appeler ParkingService.entrerVehicule() qui gere la BDD
+     *   6. Rafraichir le tableau et les stats
      */
     private void addVehicule() {
-        String plaque = plaqueField.getText().trim().toUpperCase();
+        String plaque       = plaqueField.getText().trim().toUpperCase();
         String proprietaire = proprietaireField.getText().trim();
-        String type = typeComboBox.getValue();
+        String type         = typeComboBox.getValue();
 
+        // validation des champs obligatoires
         if (plaque.isEmpty() || proprietaire.isEmpty() || type == null) {
             showErrorMessage("Veuillez remplir tous les champs obligatoires (*)");
             return;
@@ -319,30 +331,30 @@ public class VehiculeView {
             return;
         }
 
-        // recuperer le client selectionne (peut etre null = client occasionnel)
+        // le client est optionnel : null = client occasionnel sans compte
+        // si un client est selectionne, son id est lie au vehicule (relation FK)
         Client clientSelectionne = clientComboBox.getValue();
         int clientId = clientSelectionne != null ? clientSelectionne.getId() : 0;
 
-        // polymorphisme - on cree la bonne sous-classe selon le type
-        // on passe maintenant le clientId au constructeur pour lier le vehicule
-        Vehicle vehicle;
-        switch (type) {
-            case "Moto":   vehicle = new Moto(plaque, proprietaire, clientId);   break;
-            case "Camion": vehicle = new Camion(plaque, proprietaire, clientId); break;
-            default:       vehicle = new Car(plaque, proprietaire, clientId);    break;
-        }
+        // on utilise la factory method de ParkingService au lieu du switch inline
+        // cela centralise la creation des vehicules en un seul endroit
+        Vehicle vehicle = ParkingService.creerVehicule(type, plaque, proprietaire, clientId);
 
+        // le service trouve la premiere place libre automatiquement
         ParkingSpot placeLibre = parkingService.trouverPlaceLibre();
         if (placeLibre == null) {
             showErrorMessage("Parking complet ! Aucune place disponible.");
             return;
         }
 
+        // entrerVehicule() fait : vehicleDAO.add() + spotDAO.occupySpot()
         boolean succes = parkingService.entrerVehicule(vehicle, placeLibre.getId());
 
         if (succes) {
             String msg = plaque + " gare a la place " + placeLibre.getSpotNumber();
-            if (clientSelectionne != null) msg += " (Client : " + clientSelectionne.getNomComplet() + ")";
+            if (clientSelectionne != null) {
+                msg += " (Client : " + clientSelectionne.getNomComplet() + ")";
+            }
             showSuccessMessage(msg);
             clearForm();
             loadFromDatabase();
