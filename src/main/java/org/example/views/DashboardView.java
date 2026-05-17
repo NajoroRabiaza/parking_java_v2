@@ -300,25 +300,27 @@ public class DashboardView {
         footer.setPadding(new Insets(15, 0, 5, 0));
 
         Button btnLogout = new Button("Deconnexion");
-        btnLogout.setStyle(
-                "-fx-background-color: #e74c3c;" +
-                "-fx-text-fill: white;" +
-                "-fx-font-size: 13px;" +
-                "-fx-font-weight: bold;" +
-                "-fx-padding: 10 20;" +
-                "-fx-background-radius: 20;" +
-                "-fx-cursor: hand;"
-        );
-        btnLogout.setOnAction(e -> logout());
 
-        btnLogout.setOnMouseEntered(e -> btnLogout.setStyle(
-                "-fx-background-color: #c0392b; -fx-text-fill: white; -fx-font-size: 13px;" +
-                "-fx-font-weight: bold; -fx-padding: 10 20; -fx-background-radius: 20; -fx-cursor: hand;"
-        ));
-        btnLogout.setOnMouseExited(e -> btnLogout.setStyle(
-                "-fx-background-color: #e74c3c; -fx-text-fill: white; -fx-font-size: 13px;" +
-                "-fx-font-weight: bold; -fx-padding: 10 20; -fx-background-radius: 20; -fx-cursor: hand;"
-        ));
+        String styleBase = "-fx-background-color: #e74c3c;"
+                + "-fx-text-fill: white;"
+                + "-fx-font-size: 13px;"
+                + "-fx-font-weight: bold;"
+                + "-fx-padding: 10 20;"
+                + "-fx-background-radius: 20;"
+                + "-fx-cursor: hand;";
+
+        String styleHover = "-fx-background-color: #c0392b;"
+                + "-fx-text-fill: white;"
+                + "-fx-font-size: 13px;"
+                + "-fx-font-weight: bold;"
+                + "-fx-padding: 10 20;"
+                + "-fx-background-radius: 20;"
+                + "-fx-cursor: hand;";
+
+        btnLogout.setStyle(styleBase);
+        btnLogout.setOnMouseEntered(e -> btnLogout.setStyle(styleHover));
+        btnLogout.setOnMouseExited(e  -> btnLogout.setStyle(styleBase));
+        btnLogout.setOnAction(e -> logout());
 
         Label copyrightLabel = new Label("2026 - Systeme de Gestion de Parking");
         copyrightLabel.setFont(Font.font("Arial", 11));
