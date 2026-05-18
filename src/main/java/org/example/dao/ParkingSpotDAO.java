@@ -10,18 +10,28 @@ public class ParkingSpotDAO extends BaseDAO<ParkingSpot> {
 
     @Override
     public boolean add(ParkingSpot spot) {
-        String sql = "INSERT INTO parking_spots(spot_number, spot_type, is_occupied, current_vehicle_id) VALUES(?,?,?,?)";
+        if (spot.getSpotNumber() == null || spot.getSpotNumber().trim().isEmpty()) {
+            System.err.println("[ERREUR] Numero de place vide ou nul");
+            return false;
+        }
+        if (spot.getSpotType() == null) {
+            System.err.println("[ERREUR] Type de place nul - NORMAL applique par defaut");
+            spot.setSpotType(SpotType.NORMAL);
+        }
+
+        String sql = "INSERT INTO parking_spots(spot_number, spot_type, "
+                   + "is_occupied, current_vehicle_id) VALUES(?,?,?,?)";
 
         try (Connection conn = getConnection();
              PreparedStatement pstmt = conn.prepareStatement(sql)) {
 
-            pstmt.setString(1, spot.getSpotNumber());
+            pstmt.setString(1, spot.getSpotNumber().trim().toUpperCase());
             pstmt.setString(2, spot.getSpotType().name());
             pstmt.setInt(3, spot.isOccupied() ? 1 : 0);
             pstmt.setInt(4, spot.getCurrentVehicleId());
 
             pstmt.executeUpdate();
-            logSuccess("Place ajoutée : " + spot.getSpotNumber());
+            logSuccess("Place ajoutee : " + spot.getSpotNumber());
             return true;
 
         } catch (SQLException e) {
@@ -199,17 +209,34 @@ public class ParkingSpotDAO extends BaseDAO<ParkingSpot> {
         return 0;
     }
 
-    // convertir ResultSet en ParkingSpot
+    /**
+     * Convertit un ResultSet en objet ParkingSpot.
+     * Gere le cas ou spot_type est null ou invalide en BDD
+     * en appliquant NORMAL comme valeur par defaut.
+     *
+     * @param rs le ResultSet positionne sur la ligne a lire
+     * @return un ParkingSpot hydrate avec les donnees de la ligne
+     * @throws SQLException si une colonne est inaccessible
+     */
     private ParkingSpot mapResultSetToSpot(ResultSet rs) throws SQLException {
         ParkingSpot spot = new ParkingSpot();
         spot.setId(rs.getInt("id"));
         spot.setSpotNumber(rs.getString("spot_number"));
-        // on essaie de convertir en enum, si ca marche pas on met NORMAL par defaut
-        try {
-            spot.setSpotType(SpotType.valueOf(rs.getString("spot_type").toUpperCase()));
-        } catch (IllegalArgumentException e) {
+
+        // protection contre les valeurs nulles ou inconnues dans spot_type
+        String spotTypeStr = rs.getString("spot_type");
+        if (spotTypeStr == null || spotTypeStr.trim().isEmpty()) {
             spot.setSpotType(SpotType.NORMAL);
+        } else {
+            try {
+                spot.setSpotType(SpotType.valueOf(spotTypeStr.trim().toUpperCase()));
+            } catch (IllegalArgumentException e) {
+                System.err.println("[ERREUR] Type de place inconnu en BDD : '"
+                        + spotTypeStr + "' -> valeur par defaut NORMAL appliquee");
+                spot.setSpotType(SpotType.NORMAL);
+            }
         }
+
         spot.setOccupied(rs.getInt("is_occupied") == 1);
         spot.setCurrentVehicleId(rs.getInt("current_vehicle_id"));
         return spot;
