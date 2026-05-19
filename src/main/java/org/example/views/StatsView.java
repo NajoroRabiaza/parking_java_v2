@@ -206,26 +206,32 @@ public class StatsView {
     }
 
     /**
-     * Charge les vraies statistiques depuis la BDD
-     * ParkingService pour les places et véhicules
-     * UserDAO pour les utilisateurs
+     * Charge les statistiques depuis la BDD et met a jour tous les labels.
+     * Utilise ParkingService.getStatistics() pour les places et vehicules
+     * afin d'eviter les appels DAO multiples depuis la vue.
+     * UserDAO.getUserCountByRole() remplace le comptage manuel par boucle.
      */
     private void loadStatistics() {
         try {
             ParkingService service = new ParkingService();
             UserDAO userDAO = new UserDAO();
 
-            // === STATS PLACES ===
-            int total       = service.getSpotDAO().getTotalSpots();
-            int libres      = service.getSpotDAO().getAvailableSpotsCount();
-            int occupees    = total - libres;
-            double taux     = total > 0 ? (occupees * 100.0 / total) : 0;
+            // getStatistics() retourne [total, libres, occupes, gares]
+            // un seul appel remplace les 4 appels DAO precedents
+            int[] stats = service.getStatistics();
+            int total   = stats[0];
+            int libres  = stats[1];
+            int occupes = stats[2];
+            int gares   = stats[3];
 
+            double taux = total > 0 ? (occupes * 100.0 / total) : 0;
+
+            // mise a jour des labels places
             totalPlacesLabel.setText(String.valueOf(total));
             placesLibresLabel.setText(String.valueOf(libres));
-            placesOccupeesLabel.setText(String.valueOf(occupees));
+            placesOccupeesLabel.setText(String.valueOf(occupes));
 
-            // couleur du taux selon l'occupation
+            // couleur du taux selon le niveau d'occupation
             tauxOccupationLabel.setText(String.format("%.0f%%", taux));
             if (taux < 50) {
                 tauxOccupationLabel.setTextFill(Color.GREEN);
@@ -235,28 +241,21 @@ public class StatsView {
                 tauxOccupationLabel.setTextFill(Color.RED);
             }
 
-            // === STATS VÉHICULES ===
-            int garesNow   = service.getVehicleDAO().getCurrentlyParked().size();
-            int totalVehi  = service.getVehicleDAO().getAll().size();
+            // mise a jour des labels vehicules
+            vehiculesGaresLabel.setText(String.valueOf(gares));
+            vehiculesTotalLabel.setText(String.valueOf(
+                    service.getVehicleDAO().getAll().size()));
 
-            vehiculesGaresLabel.setText(String.valueOf(garesNow));
-            vehiculesTotalLabel.setText(String.valueOf(totalVehi));
+            // getUserCountByRole() remplace la boucle manuelle sur getAll()
+            int nbAdmins = userDAO.getUserCountByRole(UserRole.ADMIN);
+            int nbUsers  = userDAO.getUserCountByRole(UserRole.USER);
 
-            // === STATS UTILISATEURS ===
-            List<User> users = userDAO.getAll();
-            int nbAdmins = 0;
-            int nbUsers  = 0;
-            for (User u : users) {
-                if (u.getRole() == UserRole.ADMIN) nbAdmins++;
-                else nbUsers++;
-            }
-
-            totalUsersLabel.setText(String.valueOf(users.size()));
+            totalUsersLabel.setText(String.valueOf(nbAdmins + nbUsers));
             adminsLabel.setText(String.valueOf(nbAdmins));
             usersLabel.setText(String.valueOf(nbUsers));
 
         } catch (Exception e) {
-            System.out.println("Erreur chargement statistiques : " + e.getMessage());
+            System.err.println("[ERREUR] Chargement statistiques : " + e.getMessage());
         }
     }
 
