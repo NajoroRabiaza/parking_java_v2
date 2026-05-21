@@ -2,6 +2,7 @@ package org.example.views;
 
 import org.example.dao.UserDAO;
 import org.example.enums.UserRole;
+import org.example.enums.VehicleType;
 import org.example.models.User;
 import org.example.services.ParkingService;
 import org.example.utils.SessionManager;
@@ -38,6 +39,11 @@ public class StatsView {
     private Label totalUsersLabel;
     private Label adminsLabel;
     private Label usersLabel;
+    
+    // labels pour la repartition des vehicules par type
+    private Label voituresLabel;
+    private Label motosLabel;
+    private Label camionsLabel;
 
     public StatsView(Stage stage) {
         this.stage = stage;
@@ -119,27 +125,27 @@ public class StatsView {
         section.setAlignment(Pos.CENTER);
 
         // === CARTE 1 : PLACES ===
-        totalPlacesLabel   = new Label("...");
-        placesLibresLabel  = new Label("...");
+        totalPlacesLabel    = new Label("...");
+        placesLibresLabel   = new Label("...");
         placesOccupeesLabel = new Label("...");
 
         VBox card1 = buildCard(
                 "Places de Parking", "#4CAF50",
-                "Total",     totalPlacesLabel,
-                "Libres",    placesLibresLabel,
-                "Occupées",  placesOccupeesLabel
+                "Total",    totalPlacesLabel,
+                "Libres",   placesLibresLabel,
+                "Occupees", placesOccupeesLabel
         );
 
-        // === CARTE 2 : VÉHICULES ===
-        vehiculesGaresLabel = new Label("...");
-        vehiculesTotalLabel  = new Label("...");
-        Label vehiculesLibresFiller = new Label(""); // juste pour remplir la carte
+        // === CARTE 2 : VEHICULES PAR TYPE ===
+        voituresLabel = new Label("...");
+        motosLabel    = new Label("...");
+        camionsLabel  = new Label("...");
 
         VBox card2 = buildCard(
-                "Véhicules", "#2196F3",
-                "Actuellement garés", vehiculesGaresLabel,
-                "Total historique",   vehiculesTotalLabel,
-                "",                   vehiculesLibresFiller
+                "Vehicules gares", "#2196F3",
+                "Voitures", voituresLabel,
+                "Motos",    motosLabel,
+                "Camions",  camionsLabel
         );
 
         // === CARTE 3 : UTILISATEURS ===
@@ -148,10 +154,10 @@ public class StatsView {
         usersLabel      = new Label("...");
 
         VBox card3 = buildCard(
-                "👥 Utilisateurs", "#FF9800",
-                "Total",       totalUsersLabel,
-                "Admins",      adminsLabel,
-                "Utilisateurs", usersLabel
+                "Utilisateurs", "#FF9800",
+                "Total",         totalUsersLabel,
+                "Admins",        adminsLabel,
+                "Utilisateurs",  usersLabel
         );
 
         section.getChildren().addAll(card1, card2, card3);
@@ -216,22 +222,17 @@ public class StatsView {
             ParkingService service = new ParkingService();
             UserDAO userDAO = new UserDAO();
 
-            // getStatistics() retourne [total, libres, occupes, gares]
-            // un seul appel remplace les 4 appels DAO precedents
             int[] stats = service.getStatistics();
             int total   = stats[0];
             int libres  = stats[1];
             int occupes = stats[2];
-            int gares   = stats[3];
 
             double taux = total > 0 ? (occupes * 100.0 / total) : 0;
 
-            // mise a jour des labels places
             totalPlacesLabel.setText(String.valueOf(total));
             placesLibresLabel.setText(String.valueOf(libres));
             placesOccupeesLabel.setText(String.valueOf(occupes));
 
-            // couleur du taux selon le niveau d'occupation
             tauxOccupationLabel.setText(String.format("%.0f%%", taux));
             if (taux < 50) {
                 tauxOccupationLabel.setTextFill(Color.GREEN);
@@ -241,12 +242,18 @@ public class StatsView {
                 tauxOccupationLabel.setTextFill(Color.RED);
             }
 
-            // mise a jour des labels vehicules
-            vehiculesGaresLabel.setText(String.valueOf(gares));
-            vehiculesTotalLabel.setText(String.valueOf(
-                    service.getVehicleDAO().getAll().size()));
+            // repartition des vehicules actuellement gares par type
+            int voitures = service.getVehicleDAO()
+                    .getCurrentlyParkedCountByType(VehicleType.VOITURE);
+            int motos    = service.getVehicleDAO()
+                    .getCurrentlyParkedCountByType(VehicleType.MOTO);
+            int camions  = service.getVehicleDAO()
+                    .getCurrentlyParkedCountByType(VehicleType.CAMION);
 
-            // getUserCountByRole() remplace la boucle manuelle sur getAll()
+            voituresLabel.setText(String.valueOf(voitures));
+            motosLabel.setText(String.valueOf(motos));
+            camionsLabel.setText(String.valueOf(camions));
+
             int nbAdmins = userDAO.getUserCountByRole(UserRole.ADMIN);
             int nbUsers  = userDAO.getUserCountByRole(UserRole.USER);
 
