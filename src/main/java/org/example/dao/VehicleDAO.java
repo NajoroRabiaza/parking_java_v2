@@ -226,6 +226,55 @@ public class VehicleDAO extends BaseDAO<Vehicle> {
         return false;
     }
 
+    /**
+     * Retourne le nombre de vehicules par type dans l'historique complet.
+     * Utilise par StatsView pour afficher la repartition par type.
+     *
+     * @param type le type de vehicule a compter
+     * @return le nombre de vehicules de ce type, 0 en cas d'erreur
+     */
+    public int getVehicleCountByType(VehicleType type) {
+        String sql = "SELECT COUNT(*) FROM vehicles WHERE vehicle_type = ?";
+        try (Connection conn = getConnection();
+             PreparedStatement pstmt = conn.prepareStatement(sql)) {
+
+            pstmt.setString(1, type.name());
+
+            try (ResultSet rs = pstmt.executeQuery()) {
+                if (rs.next()) return rs.getInt(1);
+            }
+
+        } catch (SQLException e) {
+            logError("comptage vehicules par type", e.getMessage());
+        }
+        return 0;
+    }
+
+    /**
+     * Retourne le nombre de vehicules actuellement gares par type.
+     * Ne compte que les vehicules sans exit_time (encore dans le parking).
+     *
+     * @param type le type de vehicule a compter
+     * @return le nombre de vehicules de ce type actuellement gares, 0 en cas d'erreur
+     */
+    public int getCurrentlyParkedCountByType(VehicleType type) {
+        String sql = "SELECT COUNT(*) FROM vehicles "
+                   + "WHERE vehicle_type = ? AND exit_time IS NULL";
+        try (Connection conn = getConnection();
+             PreparedStatement pstmt = conn.prepareStatement(sql)) {
+
+            pstmt.setString(1, type.name());
+
+            try (ResultSet rs = pstmt.executeQuery()) {
+                if (rs.next()) return rs.getInt(1);
+            }
+
+        } catch (SQLException e) {
+            logError("comptage vehicules gares par type", e.getMessage());
+        }
+        return 0;
+    }
+
     // convertir ResultSet en objet Vehicle
     private Vehicle mapResultSetToVehicle(ResultSet rs) throws SQLException {
         String typeStr = rs.getString("vehicle_type");
