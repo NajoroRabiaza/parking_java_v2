@@ -548,20 +548,24 @@ public class ClientView {
     }
 
     /**
-     * Convertit un Client (modele) en ClientData (pour le tableau)
-     * Interroge la BDD pour savoir si le client est gare en ce moment
-     * C'est ici que la relation Client → Vehicule → Place est utilisee
+     * Convertit un objet Client (modele BDD) en ClientData (modele tableau JavaFX).
+     * C'est ici que la relation Client → Vehicle → ParkingSpot est traversee
+     * pour savoir si le client est actuellement gare et dans quelle place.
+     *
+     * @param c le Client lu depuis la BDD via ClientDAO
+     * @return un ClientData pret a etre affiche dans le TableView
      */
     private ClientData convertToClientData(Client c) {
-        // on cherche la place actuelle via la relation
-        // clients → vehicles (client_id) → parking_spots (parking_spot_id)
+        // SELECT ps.spot_number FROM parking_spots ps
+        // JOIN vehicles v ON v.parking_spot_id = ps.id
+        // WHERE v.client_id = ? AND v.exit_time IS NULL
         String placeActuelle = clientDAO.getPlaceActuelleByClientId(c.getId());
         if (placeActuelle == null) placeActuelle = "-";
 
-        // historique : combien de fois ce client est venu
+        // compte le nombre total de visites dans l'historique complet
         int nbVisites = vehicleDAO.getByClientId(c.getId()).size();
 
-        // formatage de la date de fin pour l'affichage
+        // la BDD stocke au format yyyy-MM-dd, on affiche dd/MM/yyyy
         String dateFinAff = "-";
         if (c.getDateFin() != null) {
             try {
@@ -578,12 +582,8 @@ public class ClientView {
     }
 
     private void updateStats() {
-        List<Client> tous = clientDAO.getAll();
-        int total = tous.size();
-        int gares = 0;
-        for (Client c : tous) {
-            if (clientDAO.getPlaceActuelleByClientId(c.getId()) != null) gares++;
-        }
+        int total = clientDAO.getClientCount();
+        int gares = clientDAO.getClientCurrentlyParkedCount();
         statsLabel.setText(String.format(
                 "Total clients : %d  |  Actuellement gares : %d  |  Non gares : %d",
                 total, gares, total - gares
