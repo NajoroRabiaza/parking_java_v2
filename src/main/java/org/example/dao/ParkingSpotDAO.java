@@ -210,6 +210,57 @@ public class ParkingSpotDAO extends BaseDAO<ParkingSpot> {
     }
 
     /**
+     * Verifie si une place est actuellement occupee.
+     * Plus explicite que getById(id).isOccupied() car evite
+     * de charger tout l'objet ParkingSpot juste pour lire un boolean.
+     *
+     * @param spotId l'identifiant de la place a verifier
+     * @return true si la place est occupee, false si libre ou introuvable
+     */
+    public boolean isOccupied(int spotId) {
+        String sql = "SELECT is_occupied FROM parking_spots WHERE id = ?";
+        try (Connection conn = getConnection();
+             PreparedStatement pstmt = conn.prepareStatement(sql)) {
+
+            pstmt.setInt(1, spotId);
+
+            try (ResultSet rs = pstmt.executeQuery()) {
+                if (rs.next()) return rs.getInt("is_occupied") == 1;
+            }
+
+        } catch (SQLException e) {
+            logError("verification occupation place", e.getMessage());
+        }
+        return false;
+    }
+
+    /**
+     * Retourne le nombre de places occupees par type.
+     * Utilise par StatsView pour afficher la repartition par type de place.
+     *
+     * @param type le type de place a compter
+     * @return le nombre de places occupees de ce type, 0 en cas d'erreur
+     */
+    public int getOccupiedCountByType(SpotType type) {
+        String sql = "SELECT COUNT(*) FROM parking_spots "
+                   + "WHERE spot_type = ? AND is_occupied = 1";
+        try (Connection conn = getConnection();
+             PreparedStatement pstmt = conn.prepareStatement(sql)) {
+
+            pstmt.setString(1, type.name());
+
+            try (ResultSet rs = pstmt.executeQuery()) {
+                if (rs.next()) return rs.getInt(1);
+            }
+
+        } catch (SQLException e) {
+            logError("comptage places occupees par type", e.getMessage());
+        }
+        return 0;
+    }
+
+
+    /**
      * Convertit un ResultSet en objet ParkingSpot.
      * Gere le cas ou spot_type est null ou invalide en BDD
      * en appliquant NORMAL comme valeur par defaut.
