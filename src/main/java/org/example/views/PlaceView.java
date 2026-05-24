@@ -4,6 +4,8 @@ import org.example.dao.ParkingSpotDAO;
 import org.example.models.ParkingSpot;
 import org.example.enums.SpotType;
 import org.example.utils.SessionManager;
+import org.example.views.PlaceView.PlaceData;
+
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.geometry.Insets;
@@ -17,6 +19,10 @@ import javafx.scene.text.Font;
 import javafx.scene.text.FontWeight;
 import javafx.stage.Stage;
 import java.util.List;
+
+import javax.swing.table.TableColumn;
+import javax.swing.text.TableView;
+import javax.swing.text.TableView.TableCell;
 
 /**
  * Interface de gestion des places de parking
@@ -427,14 +433,28 @@ public class PlaceView {
         filterByStatut();
     }
 
+    /**
+     * Met a jour le label de statistiques en haut de la vue.
+     * Utilise les methodes de comptage direct de ParkingSpotDAO
+     * pour eviter de charger toute la liste en memoire.
+     */
     private void updateStats() {
-        int total = spotDAO.getTotalSpots();
-        int libres = spotDAO.getAvailableSpotsCount();
+        int total    = spotDAO.getTotalSpots();
+        int libres   = spotDAO.getAvailableSpotsCount();
         int occupees = total - libres;
-        double taux = total > 0 ? (occupees * 100.0 / total) : 0;
+        double taux  = total > 0 ? (occupees * 100.0 / total) : 0;
+
+        // repartition par type de place occupee
+        int handicapes  = spotDAO.getOccupiedCountByType(SpotType.HANDICAPE);
+        int electriques = spotDAO.getOccupiedCountByType(SpotType.ELECTRIQUE);
+        int normaux     = occupees - handicapes - electriques;
+
         statsLabel.setText(String.format(
-                "Total : %d places  |  Libres : %d  |  Occupees : %d  |  Taux d'occupation : %.1f%%",
-                total, libres, occupees, taux
+                "Total : %d  |  Libres : %d  |  Occupees : %d  "
+                + "(Normal: %d  Handicape: %d  Electrique: %d)  "
+                + "|  Taux : %.1f%%",
+                total, libres, occupees,
+                normaux, handicapes, electriques, taux
         ));
     }
 
