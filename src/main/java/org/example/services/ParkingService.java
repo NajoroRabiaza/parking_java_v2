@@ -66,7 +66,9 @@ public class ParkingService {
     }
 
     /**
-     * Enregistre la sortie d'un vehicule et libere sa place.
+     * Enregistre la sortie d'un vehicule et libere sa place associee.
+     * Verifie que le vehicule existe et n'est pas deja sorti
+     * avant d'appeler markExit et freeSpot.
      *
      * @param vehicleId l'identifiant du vehicule qui sort
      * @return true si l'operation a reussi, false sinon
@@ -79,10 +81,26 @@ public class ParkingService {
             return false;
         }
 
+        // verifier que le vehicule est encore dans le parking
+        // exit_time non null signifie qu'il est deja sorti
+        if (vehicle.getExitTime() != null) {
+            System.err.println("[ERREUR] Vehicule " + vehicle.getPlateNumber()
+                    + " deja sorti le " + vehicle.getExitTime());
+            return false;
+        }
+
+        // verifier que la place associee existe avant de la liberer
+        if (vehicle.getParkingSpotId() <= 0) {
+            System.err.println("[ERREUR] Vehicule " + vehicle.getPlateNumber()
+                    + " n'a pas de place associee valide");
+            return false;
+        }
+
         vehicleDAO.markExit(vehicleId);
         spotDAO.freeSpot(vehicle.getParkingSpotId());
 
-        System.out.println("  Vehicule " + vehicle.getPlateNumber() + " sorti du parking");
+        System.out.println("  Vehicule " + vehicle.getPlateNumber()
+                + " sorti du parking");
         return true;
     }
 
