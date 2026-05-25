@@ -125,12 +125,12 @@ public class ParkingService {
      * @return une ParkingSpot du type demande, ou null si aucune n'est disponible
      */
     public ParkingSpot trouverPlaceLibreParType(SpotType type) {
-        List<ParkingSpot> placesLibres = spotDAO.getAvailableSpots();
-        for (ParkingSpot place : placesLibres) {
-            if (place.getSpotType() == type) return place;
+        List<ParkingSpot> placesLibres = spotDAO.getAvailableSpotsByType(type);
+        if (placesLibres.isEmpty()) {
+            System.err.println("[ERREUR] Aucune place de type " + type + " disponible");
+            return null;
         }
-        System.err.println("[ERREUR] Aucune place de type " + type + " disponible");
-        return null;
+        return placesLibres.get(0);
     }
 
     /**

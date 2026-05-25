@@ -142,6 +142,35 @@ public class ParkingSpotDAO extends BaseDAO<ParkingSpot> {
         return spots;
     }
 
+    /**
+     * Retourne les places libres d'un type specifique.
+     * Plus efficace que filtrer getAvailableSpots() cote Java
+     * car le filtre est applique directement en SQL.
+     *
+     * @param type le type de place recherche
+     * @return la liste des places libres de ce type, vide si aucune
+     */
+    public List<ParkingSpot> getAvailableSpotsByType(SpotType type) {
+        List<ParkingSpot> spots = new ArrayList<>();
+        String sql = "SELECT * FROM parking_spots "
+                   + "WHERE is_occupied = 0 AND spot_type = ? "
+                   + "ORDER BY spot_number";
+
+        try (Connection conn = getConnection();
+             PreparedStatement pstmt = conn.prepareStatement(sql)) {
+
+            pstmt.setString(1, type.name());
+
+            try (ResultSet rs = pstmt.executeQuery()) {
+                while (rs.next()) spots.add(mapResultSetToSpot(rs));
+            }
+
+        } catch (SQLException e) {
+            logError("lecture places libres par type", e.getMessage());
+        }
+        return spots;
+    }
+
     // occuper une place
     public boolean occupySpot(int spotId, int vehicleId) {
         String sql = "UPDATE parking_spots SET is_occupied = 1, current_vehicle_id = ? WHERE id = ?";
