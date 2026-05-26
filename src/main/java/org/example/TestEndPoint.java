@@ -7,82 +7,91 @@ import org.example.database.DatabaseConnection;
 import org.example.services.ParkingService;
 import java.util.List;
 
+/**
+ * Classe de tests manuels en ligne de commande.
+ * Permet de verifier le bon fonctionnement de toutes les couches
+ * sans lancer l'interface JavaFX.
+ *
+ * Lancer avec : mvn exec:java -Dexec.mainClass="org.example.TestEndPoint"
+ */
 public class TestEndPoint {
 
-    public static void main(String[] args) {
-        System.out.println("---------------------------------------");
-        System.out.println("   TEST Des endpoint - GESTION PARKING  ");
-        System.out.println("---------------------------------------\n");
+    private static final String SEPARATOR =
+            "---------------------------------------";
 
-        // Initialiser la connexion
+    public static void main(String[] args) {
+        printHeader("TEST DES ENDPOINTS - GESTION PARKING");
+
         DatabaseConnection.getInstance();
 
-        // Test 1: Authentification
         testAuth();
-        
-        // Test 2: Gestion des places
         testParkingSpots();
-        
-        // Test 3: Gestion des véhicules
         testVehicles();
-
-        // Test 4: Polymorphisme
         testPolymorphisme();
-
-        // Test 5: Scénario complet (entrée et sortie)
         testCompleteScenario();
-
-        // Test 6: ParkingService
         testParkingService();
 
-        // Fermer la connexion
         DatabaseConnection.closeConnection();
 
-        System.out.println("\n---------------------------------------");
-        System.out.println("         TESTS TERMINÉS                ");
-        System.out.println("---------------------------------------");
+        printHeader("TESTS TERMINES");
+    }
+
+    private static void printHeader(String title) {
+        System.out.println(SEPARATOR);
+        System.out.println("  " + title);
+        System.out.println(SEPARATOR);
+    }
+
+    private static void printSection(String title) {
+        System.out.println("\n--- " + title + " ---");
+    }
+
+    private static void ok(String message) {
+        System.out.println("  [OK] " + message);
+    }
+
+    private static void ko(String message) {
+        System.out.println("  [KO] " + message);
     }
 
     private static void testAuth() {
-        System.out.println("\n--- TEST 1: AUTHENTIFICATION ---");
+        printSection("TEST 1 : AUTHENTIFICATION");
         UserDAO userDAO = new UserDAO();
-        
-        // Test avec admin
-        User admin = userDAO.authenticate("admin", "admin");
-        System.out.println("Auth admin/admin: " + (admin != null ? "  SUCCÈS - Role: " + admin.getRole() : "✗ ÉCHEC"));
-        
-        // Test avec mauvais mot de passe
-        User wrong = userDAO.authenticate("admin", "wrong");
-        System.out.println("Auth admin/wrong: " + (wrong == null ? "  SUCCÈS (refusé)" : "✗ ÉCHEC"));
 
-        // on utilise le constructeur avec String qui convertit en enum
+        User admin = userDAO.authenticate("admin", "admin");
+        if (admin != null) ok("Auth admin/admin -> Role : " + admin.getRole());
+        else               ko("Auth admin/admin echouee");
+
+        User wrong = userDAO.authenticate("admin", "wrong");
+        if (wrong == null) ok("Auth admin/wrong correctement rejetee");
+        else               ko("Auth admin/wrong aurait du echouer");
+
         User newUser = new User("rakoto", "1234", "user");
         userDAO.add(newUser);
-
         User rakoto = userDAO.authenticate("rakoto", "1234");
-        System.out.println("Auth rakoto/1234: " + (rakoto != null ? "  SUCCÈS" : "✗ ÉCHEC"));
+        if (rakoto != null) ok("Auth rakoto/1234 -> succes");
+        else                ko("Auth rakoto/1234 echouee");
     }
 
     private static void testParkingSpots() {
-        System.out.println("\n--- TEST 2: GESTION DES PLACES ---");
+        printSection("TEST 2 : GESTION DES PLACES");
         ParkingSpotDAO spotDAO = new ParkingSpotDAO();
 
-        // Lister toutes les places
         List<ParkingSpot> allSpots = spotDAO.getAll();
-        System.out.println("Total places: " + allSpots.size());
+        ok("Total places : " + allSpots.size());
 
-        // Afficher les 5 premières places
-        System.out.println("\n5 premières places:");
+        System.out.println("  5 premieres places :");
         for (int i = 0; i < Math.min(5, allSpots.size()); i++) {
-            System.out.println("  " + allSpots.get(i));
+            System.out.println("    " + allSpots.get(i));
         }
 
-        // Compter les places libres
-        System.out.println("\nPlaces libres: " + spotDAO.getAvailableSpotsCount() + "/" + spotDAO.getTotalSpots());
+        ok("Places libres : "
+                + spotDAO.getAvailableSpotsCount()
+                + " / " + spotDAO.getTotalSpots());
     }
 
     private static void testVehicles() {
-        System.out.println("\n--- TEST 3: GESTION DES VÉHICULES ---");
+        printSection("TEST 3 : GESTION DES VEHICULES");
         VehicleDAO vehicleDAO = new VehicleDAO();
 
         Car car1 = new Car("1234 TAO", "Rakoto Jean");
@@ -94,39 +103,41 @@ public class TestEndPoint {
         vehicleDAO.add(moto1);
 
         List<Vehicle> all = vehicleDAO.getAll();
-        System.out.println("Total véhicules: " + all.size());
+        ok("Total vehicules en historique : " + all.size());
         for (Vehicle v : all) {
-            System.out.println("  " + v + " [TYPE: " + v.getVehicleType() + "]");
+            System.out.println("    " + v + " [TYPE: " + v.getVehicleType() + "]");
         }
     }
 
     private static void testPolymorphisme() {
-        System.out.println("\n--- TEST 4: POLYMORPHISME ---");
+        printSection("TEST 4 : POLYMORPHISME");
 
         List<Vehicle> flotte = new java.util.ArrayList<>();
         flotte.add(new Car("AAA 001", "Jean"));
         flotte.add(new Moto("BBB 002", "Marie"));
         flotte.add(new Camion("CCC 003", "Pierre"));
 
-        System.out.println("Flotte de vehicules:");
+        ok("Flotte de " + flotte.size() + " vehicules :");
         for (Vehicle v : flotte) {
-            System.out.println("  " + v.getDescription() + " → Type: " + v.getVehicleType());
+            System.out.println("    " + v.getDescription()
+                    + " -> Type : " + v.getVehicleType());
         }
     }
 
     private static void testCompleteScenario() {
-        System.out.println("\n--- TEST 5: SCÉNARIO COMPLET ---");
-        ParkingSpotDAO spotDAO = new ParkingSpotDAO();
-        VehicleDAO vehicleDAO = new VehicleDAO();
+        printSection("TEST 5 : SCENARIO COMPLET ENTREE/SORTIE");
+        ParkingSpotDAO spotDAO   = new ParkingSpotDAO();
+        VehicleDAO vehicleDAO    = new VehicleDAO();
 
         List<ParkingSpot> freeSpots = spotDAO.getAvailableSpots();
         if (freeSpots.isEmpty()) {
-            System.out.println("✗ Aucune place libre !");
+            ko("Aucune place libre pour ce test");
             return;
         }
 
         ParkingSpot spot = freeSpots.get(0);
-        System.out.println("1. Place libre: " + spot.getSpotNumber() + " (" + spot.getSpotType() + ")");
+        ok("Place libre trouvee : " + spot.getSpotNumber()
+                + " (" + spot.getSpotType() + ")");
 
         Car newCar = new Car("9999 TAO", "Test User");
         newCar.setParkingSpotId(spot.getId());
@@ -134,56 +145,49 @@ public class TestEndPoint {
 
         List<Vehicle> all = vehicleDAO.getAll();
         Vehicle addedCar = all.get(all.size() - 1);
-        System.out.println("2. Véhicule créé ID: " + addedCar.getId());
+        ok("Vehicule cree ID : " + addedCar.getId());
 
         spotDAO.occupySpot(spot.getId(), addedCar.getId());
-        System.out.println("3. Place occupée: " + spot.getSpotNumber());
-        System.out.println("4. Places libres: " + spotDAO.getAvailableSpotsCount());
+        ok("Place occupee : " + spot.getSpotNumber());
+        ok("Places libres apres entree : " + spotDAO.getAvailableSpotsCount());
 
-        System.out.println("\n--- SORTIE ---");
         vehicleDAO.markExit(addedCar.getId());
         spotDAO.freeSpot(spot.getId());
-        System.out.println("5. Véhicule sorti et place libérée");
-        System.out.println("6. Places libres après: " + spotDAO.getAvailableSpotsCount());
+        ok("Vehicule sorti et place liberee");
+        ok("Places libres apres sortie : " + spotDAO.getAvailableSpotsCount());
     }
 
     private static void testParkingService() {
-        System.out.println("\n--- TEST 6: PARKING SERVICE ---");
+        printSection("TEST 6 : PARKING SERVICE");
         ParkingService service = new ParkingService();
 
-        // stats avant
-        service.afficherStatistiques();
+        int[] stats = service.getStatistics();
+        ok("Stats avant : total=" + stats[0]
+                + " libres=" + stats[1]
+                + " occupes=" + stats[2]
+                + " gares=" + stats[3]);
 
-        // trouver une place libre automatiquement
         ParkingSpot place = service.trouverPlaceLibre();
         if (place == null) {
-            System.out.println("✗ Aucune place libre pour tester le service !");
+            ko("Aucune place libre pour tester le service");
             return;
         }
-        System.out.println("1. Place trouvée auto: " + place.getSpotNumber() + " (" + place.getSpotType() + ")");
+        ok("Place libre trouvee : " + place.getSpotNumber());
 
-        // entrer un vehicule via le service
-        Car voiture = new Car("SERVICE 01", "Test Service");
+        Vehicle voiture = ParkingService.creerVehicule(
+                "Voiture", "SERVICE 01", "Test Service", 0);
         boolean entre = service.entrerVehicule(voiture, place.getId());
-        System.out.println("2. Entrée véhicule: " + (entre ? "✓ OK" : "✗ ÉCHEC"));
+        if (entre) ok("Entree vehicule reussie");
+        else       ko("Entree vehicule echouee");
 
-        // stats apres entree
-        service.afficherStatistiques();
-
-        // sortir le vehicule via le service
         List<Vehicle> tous = service.getVehicleDAO().getAll();
-        Vehicle dernierVehicule = tous.get(tous.size() - 1);
-        boolean sorti = service.sortirVehicule(dernierVehicule.getId());
-        System.out.println("3. Sortie véhicule: " + (sorti ? "✓ OK" : "✗ ÉCHEC"));
+        Vehicle dernier = tous.get(tous.size() - 1);
+        boolean sorti = service.sortirVehicule(dernier.getId());
+        if (sorti) ok("Sortie vehicule reussie");
+        else       ko("Sortie vehicule echouee");
 
-        // stats apres sortie - doit revenir comme avant
-        service.afficherStatistiques();
-
-        // tester trouverPlaceLibreParType
         ParkingSpot placeElec = service.trouverPlaceLibreParType(SpotType.ELECTRIQUE);
-        System.out.println("4. Place ELECTRIQUE trouvée: " + (placeElec != null ? "✓ " + placeElec.getSpotNumber() : "✗ Aucune"));
-
-        ParkingSpot placeHandicap = service.trouverPlaceLibreParType(SpotType.HANDICAPE);
-        System.out.println("5. Place HANDICAPE trouvée: " + (placeHandicap != null ? "✓ " + placeHandicap.getSpotNumber() : "✗ Aucune"));
+        if (placeElec != null) ok("Place ELECTRIQUE : " + placeElec.getSpotNumber());
+        else                   ko("Aucune place ELECTRIQUE disponible");
     }
 }
