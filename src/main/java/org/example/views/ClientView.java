@@ -5,6 +5,8 @@ import org.example.dao.VehicleDAO;
 import org.example.models.Client;
 import org.example.models.Vehicle;
 import org.example.utils.SessionManager;
+import org.example.views.ClientView.ClientData;
+
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.geometry.Insets;
@@ -20,6 +22,10 @@ import javafx.stage.Stage;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
+
+import javax.swing.table.TableColumn;
+import javax.swing.text.TableView;
+import javax.swing.text.TableView.TableCell;
 
 /**
  * Interface de gestion des clients
@@ -436,10 +442,14 @@ public class ClientView {
         numeroAbonnementField.setText(client.getNumeroAbonnement() != null ? client.getNumeroAbonnement() : "");
 
         if (client.getDateDebut() != null) {
-            try { dateDebutPicker.setValue(LocalDate.parse(client.getDateDebut())); } catch (Exception ignored) {}
+            try {
+                dateDebutPicker.setValue(LocalDate.parse(client.getDateDebut()));
+            } catch (Exception ignored) {}
         }
         if (client.getDateFin() != null) {
-            try { dateFinPicker.setValue(LocalDate.parse(client.getDateFin())); } catch (Exception ignored) {}
+            try {
+                dateFinPicker.setValue(LocalDate.parse(client.getDateFin()));
+            } catch (Exception ignored) {}
         }
 
         showInfoMessage("Mode modification - cliquez sur Enregistrer pour sauvegarder");
@@ -556,23 +566,13 @@ public class ClientView {
      * @return un ClientData pret a etre affiche dans le TableView
      */
     private ClientData convertToClientData(Client c) {
-        // SELECT ps.spot_number FROM parking_spots ps
-        // JOIN vehicles v ON v.parking_spot_id = ps.id
-        // WHERE v.client_id = ? AND v.exit_time IS NULL
         String placeActuelle = clientDAO.getPlaceActuelleByClientId(c.getId());
         if (placeActuelle == null) placeActuelle = "-";
 
-        // compte le nombre total de visites dans l'historique complet
         int nbVisites = vehicleDAO.getByClientId(c.getId()).size();
 
-        // la BDD stocke au format yyyy-MM-dd, on affiche dd/MM/yyyy
-        String dateFinAff = "-";
-        if (c.getDateFin() != null) {
-            try {
-                LocalDate d = LocalDate.parse(c.getDateFin());
-                dateFinAff = d.format(DateTimeFormatter.ofPattern("dd/MM/yyyy"));
-            } catch (Exception ignored) {}
-        }
+        // utilise la methode utilitaire au lieu de dupliquer le try/catch
+        String dateFinAff = formatDateForDisplay(c.getDateFin());
 
         return new ClientData(
                 c.getId(), c.getNom(), c.getPrenom(),
@@ -589,6 +589,26 @@ public class ClientView {
                 total, gares, total - gares
         ));
     }
+
+    /**
+     * Formate une date stockee en BDD (yyyy-MM-dd) pour l'affichage (dd/MM/yyyy).
+     * Centralise la logique de formatage pour eviter la duplication
+     * entre convertToClientData et d'autres methodes de la vue.
+     *
+     * @param dateStr la date au format yyyy-MM-dd, peut etre null
+     * @return la date formatee dd/MM/yyyy, ou "-" si null ou invalide
+     */
+    private String formatDateForDisplay(String dateStr) {
+        if (dateStr == null || dateStr.trim().isEmpty()) return "-";
+        try {
+            LocalDate date = LocalDate.parse(dateStr);
+            return date.format(DateTimeFormatter.ofPattern("dd/MM/yyyy"));
+        } catch (Exception e) {
+            System.err.println("[ERREUR] Date malformee en BDD : " + dateStr);
+            return "-";
+        }
+    }
+
 
     private void clearForm() {
         clientIdEnCours = -1; // retour en mode creation
