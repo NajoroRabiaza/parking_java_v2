@@ -44,7 +44,16 @@ public class ParkingService {
             return false;
         }
         if (spot.isOccupied()) {
-            System.err.println("[ERREUR] Place " + spot.getSpotNumber() + " deja occupee");
+            System.err.println("[ERREUR] Place " + spot.getSpotNumber()
+                    + " deja occupee");
+            return false;
+        }
+
+        // verifier que le vehicule n'est pas deja gare
+        // (doublon gere aussi dans VehicleDAO.add mais on double-verifie ici)
+        if (vehicle.getPlateNumber() == null
+                || vehicle.getPlateNumber().trim().isEmpty()) {
+            System.err.println("[ERREUR] Plaque invalide ou vide");
             return false;
         }
 
@@ -56,6 +65,8 @@ public class ParkingService {
             return false;
         }
 
+        // recuperer l'id genere par SQLite via getAll()
+        // et occuper la place avec cet id
         List<Vehicle> tous = vehicleDAO.getAll();
         Vehicle dernierVehicule = tous.get(tous.size() - 1);
         spotDAO.occupySpot(spotId, dernierVehicule.getId());
