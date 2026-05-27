@@ -12,7 +12,7 @@ import lombok.AllArgsConstructor;
  */
 @Data
 @NoArgsConstructor
-@AllArgsConstructor
+// @AllArgsConstructor
 public class Client extends BaseEntity {
 
     private String nom;
